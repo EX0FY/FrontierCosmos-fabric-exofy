@@ -18,6 +18,9 @@
   "screen.frontiercosmos.telescope.title": "РУБЕЖ АСТРОНОМА",
   "screen.frontiercosmos.telescope.tier": "Уровень инструмента: %s",
   "screen.frontiercosmos.telescope.zoom": "Увеличение: %s×",
-  "screen.frontiercosmos.telescope.controls": "Перемещение мышью  •  Колесо — масштаб  •  SHIFT — выход",
-  "message.frontiercosmos.research.progress": "Исследование: %s — %s%%"
+  "screen.frontiercosmos.telescope.controls": "ЛКМ — осмотреться  •  ПКМ — изучить объект  •  Колесо — масштаб  •  SHIFT — выход",
+  "message.frontiercosmos.research.progress": "Исследование: %s — %s%%",
+  "message.frontiercosmos.research.too_far": "Подойдите ближе к телескопу.",
+  "message.frontiercosmos.research.no_telescope": "Телескоп больше не установлен на этом месте.",
+  "message.frontiercosmos.research.tier_required": "Для этого объекта нужен телескоп более высокого уровня."
 }
