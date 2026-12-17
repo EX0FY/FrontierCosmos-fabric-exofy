@@ -11,7 +11,7 @@ public final class ModItemGroups {
     public static final ItemGroup FRONTIER_COSMOS = Registry.register(
             Registries.ITEM_GROUP,
             FrontierCosmos.id("main"),
-            FabricItemGroup.builder(FrontierCosmos.id("main"))
+            FabricItemGroup.builder()
                     .displayName(Text.translatable("itemGroup.frontiercosmos.main"))
                     .icon(() -> new ItemStack(ModBlocks.FIELD_TELESCOPE))
                     .entries((context, entries) -> {
