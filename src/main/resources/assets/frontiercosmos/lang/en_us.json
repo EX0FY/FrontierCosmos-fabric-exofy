@@ -18,6 +18,9 @@
   "screen.frontiercosmos.telescope.title": "THE ASTRONOMER'S FRONTIER",
   "screen.frontiercosmos.telescope.tier": "Instrument level: %s",
   "screen.frontiercosmos.telescope.zoom": "Magnification: %s×",
-  "screen.frontiercosmos.telescope.controls": "Drag to look  •  Scroll to zoom  •  SHIFT to leave",
-  "message.frontiercosmos.research.progress": "Research: %s — %s%%"
+  "screen.frontiercosmos.telescope.controls": "LMB — look  •  RMB — research object  •  Scroll — zoom  •  SHIFT — leave",
+  "message.frontiercosmos.research.progress": "Research: %s — %s%%",
+  "message.frontiercosmos.research.too_far": "Move closer to the telescope.",
+  "message.frontiercosmos.research.no_telescope": "There is no telescope at this position anymore.",
+  "message.frontiercosmos.research.tier_required": "This object requires a higher telescope level."
 }
