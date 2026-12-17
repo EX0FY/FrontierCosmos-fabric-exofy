@@ -17,5 +17,6 @@
   "screen.frontiercosmos.telescope.title": "РУБЕЖ АСТРОНОМА",
   "screen.frontiercosmos.telescope.tier": "Уровень инструмента: %s",
   "screen.frontiercosmos.telescope.zoom": "Увеличение: %s×",
-  "screen.frontiercosmos.telescope.controls": "Перемещение мышью  •  Колесо — масштаб  •  SHIFT — выход"
+  "screen.frontiercosmos.telescope.controls": "Перемещение мышью  •  Колесо — масштаб  •  SHIFT — выход",
+  "message.frontiercosmos.research.progress": "Исследование: %s — %s%%"
 }
