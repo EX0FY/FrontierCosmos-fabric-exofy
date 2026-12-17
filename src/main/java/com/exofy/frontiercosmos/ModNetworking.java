@@ -74,7 +74,8 @@ public final class ModNetworking {
         if (now - previous < 40L) return;
         playerCooldowns.put(objectId, now);
 
-        ResearchManager.addResearch(player, objectId, telescope.getTier(), 5);
+        int researchAmount = "constellation".equals(object.category()) ? 100 : 5;
+        ResearchManager.addResearch(player, objectId, telescope.getTier(), researchAmount);
     }
 
 }
