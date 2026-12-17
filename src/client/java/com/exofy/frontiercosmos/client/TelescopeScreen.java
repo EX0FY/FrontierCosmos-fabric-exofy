@@ -129,6 +129,8 @@ public final class TelescopeScreen extends Screen {
             if (distance < nearest) {
                 nearest = distance;
                 hoveredObject = i;
+                hoveredX = x;
+                hoveredY = y;
             }
         }
 
@@ -147,6 +149,8 @@ public final class TelescopeScreen extends Screen {
             if (distance < nearest) {
                 nearest = distance;
                 hoveredObject = STAR_IDS.length + i;
+                hoveredX = x;
+                hoveredY = y;
             }
         }
 
@@ -171,70 +175,79 @@ public final class TelescopeScreen extends Screen {
     }
 
     private void drawInterface(DrawContext context, int mouseX, int mouseY, int centerX, int centerY) {
-        // Restrained field-instrument HUD; the sky remains the main interface.
-        context.fill(8, 8, 190, 48, 0xA908111D);
-        context.fill(8, 8, 10, 48, 0xFFB88A4D);
-        context.drawTextWithShadow(textRenderer, Text.translatable("screen.frontiercosmos.sky.heading"),
-                18, 14, 0xFFE8D6B0);
-        context.drawTextWithShadow(textRenderer,
-                Text.translatable("screen.frontiercosmos.sky.instrument", tier, String.format("%.1f", zoom)),
-                18, 30, 0xFF9CB7C9);
+        int margin = Math.max(12, width / 90);
+        int panelWidth = Math.min(310, Math.max(230, width / 5));
+        int left = margin;
+        int top = margin;
+        int panelHeight = Math.min(height - margin * 2, 330);
 
-        int panelX = Math.max(8, width - 154);
-        context.fill(panelX, 8, width - 8, 116, 0xA908111D);
-        context.fill(panelX, 8, panelX + 2, 116, 0xFF527D99);
-        context.drawTextWithShadow(textRenderer, Text.translatable("screen.frontiercosmos.sky.field_notes"),
-                panelX + 10, 15, 0xFFE8D6B0);
-        if (activeConstellation >= 0) {
-            context.drawTextWithShadow(textRenderer, Text.literal(CONSTELLATION_NAMES[activeConstellation]),
-                    panelX + 10, 32, 0xFF9DD2E8);
-            int count = connectedCount(activeConstellation);
-            int total = CONSTELLATIONS[activeConstellation].length - 1;
-            context.drawTextWithShadow(textRenderer,
-                    Text.translatable("screen.frontiercosmos.sky.lines", count, total),
-                    panelX + 10, 46, 0xFFD1DCE3);
-        } else {
-            context.drawTextWithShadow(textRenderer, Text.translatable("screen.frontiercosmos.sky.find_stars"),
-                    panelX + 10, 34, 0xFFB7C7D2);
-            context.drawTextWithShadow(textRenderer, Text.translatable("screen.frontiercosmos.sky.connect"),
-                    panelX + 10, 49, 0xFFB7C7D2);
+        drawPanel(context, left, top, left + panelWidth, top + panelHeight);
+        context.drawTextWithShadow(textRenderer, Text.literal("Рефрактор"), left + 18, top + 13, 0xFFFFD36E);
+        context.drawTextWithShadow(textRenderer,
+                Text.literal("Приближение x" + String.format(java.util.Locale.ROOT, "%.1f", zoom)),
+                left + 18, top + 39, 0xFFE8EDF7);
+        context.fill(left + 18, top + 62, left + panelWidth - 18, top + 67, 0xFF202B52);
+        double maxZoom = tier == 1 ? 4.0 : tier == 2 ? 8.0 : 16.0;
+        context.fill(left + 18, top + 62, left + 18 + (int)((panelWidth - 36) * zoom / maxZoom),
+                top + 67, 0xFF6E9FD4);
+        context.fill(left + 18, top + 83, left + panelWidth - 18, top + 84, 0xFF35405F);
+
+        String[] controls = {
+                "Поворот мышью — осмотреться",
+                "Колесо мыши — приближение",
+                "ЛКМ по звёздам — соединить",
+                "Удерживайте ПКМ — изучать",
+                "Shift / Esc — выйти"
+        };
+        int lineY = top + 99;
+        for (String line : controls) {
+            context.drawTextWithShadow(textRenderer, Text.literal(line), left + 18, lineY, 0xFFB7C5DB);
+            lineY += 21;
         }
-        int completed = completedConstellations.size();
-        context.drawTextWithShadow(textRenderer,
-                Text.translatable("screen.frontiercosmos.sky.completed", completed, CONSTELLATIONS.length),
-                panelX + 10, 75, 0xFFE6C98F);
-        context.drawTextWithShadow(textRenderer, Text.translatable("screen.frontiercosmos.sky.night_survey"),
-                panelX + 10, 92, 0xFF8499A9);
+        context.fill(left + 18, top + panelHeight - 42, left + panelWidth - 18, top + panelHeight - 41, 0xFF35405F);
+        context.drawTextWithShadow(textRenderer, Text.literal("✦  Звёздная пыль: 0"),
+                left + 18, top + panelHeight - 27, 0xFFFFD36E);
 
-        // Central eyepiece reticle.
-        context.fill(centerX - 10, centerY, centerX - 3, centerY + 1, 0x99D7E5E8);
-        context.fill(centerX + 4, centerY, centerX + 11, centerY + 1, 0x99D7E5E8);
-        context.fill(centerX, centerY - 10, centerX + 1, centerY - 3, 0x99D7E5E8);
-        context.fill(centerX, centerY + 4, centerX + 1, centerY + 11, 0x99D7E5E8);
+        int right = width - margin;
+        int rightWidth = panelWidth;
+        int rightHeight = 178;
+        drawPanel(context, right - rightWidth, top, right, top + rightHeight);
+        context.drawTextWithShadow(textRenderer, Text.literal("Цели"), right - rightWidth + 18, top + 13, 0xFFFFD36E);
+        String targetName = hoveredObject < 0 ? "Наведите прицел на объект"
+                : hoveredObject < STAR_IDS.length ? STAR_NAMES[hoveredObject]
+                : PLANET_NAMES[hoveredObject - STAR_IDS.length];
+        context.drawTextWithShadow(textRenderer, Text.literal("✧  " + targetName),
+                right - rightWidth + 18, top + 48, 0xFFE8EDF7);
+        context.drawTextWithShadow(textRenderer,
+                Text.literal(scanStartedAt >= 0L ? "Изучение: " + (int)(scanProgress() * 100) + "%" : "Удерживайте ПКМ для изучения"),
+                right - rightWidth + 36, top + 72, 0xFF78DDE2);
+        context.fill(right - rightWidth + 36, top + 92, right - 18, top + 95, 0xFF202B52);
+        context.fill(right - rightWidth + 36, top + 92,
+                right - rightWidth + 36 + (int)((rightWidth - 54) * scanProgress()), top + 95, 0xFF62C9D8);
+        context.drawTextWithShadow(textRenderer, Text.literal("Оптика: " + tier + " / 3"),
+                right - rightWidth + 18, top + 128, 0xFFB7C5DB);
+
+        context.fill(centerX - 18, centerY, centerX - 7, centerY + 1, 0xAA8DD9E8);
+        context.fill(centerX + 8, centerY, centerX + 19, centerY + 1, 0xAA8DD9E8);
+        context.fill(centerX, centerY - 18, centerX + 1, centerY - 7, 0xAA8DD9E8);
+        context.fill(centerX, centerY + 8, centerX + 1, centerY + 19, 0xAA8DD9E8);
 
         if (hoveredObject >= 0) {
-            String name = hoveredObject < STAR_IDS.length
-                    ? STAR_NAMES[hoveredObject] : PLANET_NAMES[hoveredObject - STAR_IDS.length];
-            int boxWidth = Math.max(104, textRenderer.getWidth(name) + 22);
-            int x = Math.max(4, Math.min(width - boxWidth - 4, mouseX + 12));
-            int y = Math.max(4, Math.min(height - 30, mouseY + 10));
-            context.fill(x, y, x + boxWidth, y + 22, 0xE90A1420);
-            context.fill(x, y, x + 2, y + 22, 0xFFB88A4D);
-            context.drawTextWithShadow(textRenderer, Text.literal(name), x + 9, y + 7, 0xFFFFE4AA);
+            int boxWidth = Math.max(116, textRenderer.getWidth(targetName) + 22);
+            int x = Math.max(4, Math.min(width - boxWidth - 4, mouseX + 14));
+            int y = Math.max(4, Math.min(height - 30, mouseY + 12));
+            drawPanel(context, x, y, x + boxWidth, y + 26);
+            context.drawTextWithShadow(textRenderer, Text.literal(targetName), x + 10, y + 8, 0xFFFFE4AA);
         }
-
-        if (selectedStar >= 0) {
-            context.fill(8, height - 52, Math.min(width - 8, 290), height - 28, 0xAA08111D);
-            context.drawTextWithShadow(textRenderer,
-                    Text.translatable("screen.frontiercosmos.sky.selected", STAR_NAMES[selectedStar]),
-                    16, height - 44, 0xFFE8D6B0);
-        }
-        context.fill(8, height - 22, width - 8, height - 7, 0x9908111D);
-        context.drawCenteredTextWithShadow(textRenderer,
-                Text.translatable("screen.frontiercosmos.sky.controls"),
-                centerX, height - 18, 0xFFC1CED5);
     }
 
+    private void drawPanel(DrawContext context, int x1, int y1, int x2, int y2) {
+        context.fill(x1, y1, x2, y2, 0xE9091020);
+        context.fill(x1, y1, x2, y1 + 1, 0xFF397E91);
+        context.fill(x1, y2 - 1, x2, y2, 0xFF244C62);
+        context.fill(x1, y1, x1 + 1, y2, 0xFF397E91);
+        context.fill(x2 - 1, y1, x2, y2, 0xFF244C62);
+    }
 
     private double scanProgress() {
         return scanStartedAt < 0L ? 0.0 : Math.min(1.0, (System.currentTimeMillis() - scanStartedAt) / 2600.0);
