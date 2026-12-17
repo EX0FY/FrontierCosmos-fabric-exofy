@@ -1,7 +1,7 @@
 package com.exofy.frontiercosmos;
 
 import net.minecraft.network.PacketByteBuf;
-import net.minecraft.network.PacketByteBufs;
+import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
 import net.minecraft.util.Identifier;
 
 public final class ModNetworking {
