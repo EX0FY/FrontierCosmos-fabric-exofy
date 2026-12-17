@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "frontiercosmos:item/astronomical_lens"
+    "layer0": "minecraft:item/spyglass"
   }
 }
