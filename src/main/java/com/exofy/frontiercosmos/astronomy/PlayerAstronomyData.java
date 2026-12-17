@@ -25,7 +25,7 @@ public final class PlayerAstronomyData extends PersistentState {
     public int addProgress(UUID playerId, String objectId, int amount) {
         if (amount <= 0) return getProgress(playerId, objectId);
         Map<String, Integer> playerProgress = progress.computeIfAbsent(playerId, ignored -> new HashMap<>());
-        int updated = Math.min(100, playerProgress.getOrDefault(objectId, 0) + Math.min(amount, 25));
+        int updated = Math.min(100, playerProgress.getOrDefault(objectId, 0) + Math.min(amount, 100));
         playerProgress.put(objectId, updated);
         markDirty();
         return updated;
