@@ -17,6 +17,6 @@ public final class FrontierCosmos implements ModInitializer {
     public void onInitialize() {
         ModItems.initialize();
         ModBlocks.initialize();
-        LOGGER.info("Frontier Cosmos initialized.");
+        LOGGER.info("Frontier Cosmos initialized — The Astronomer's Frontier.");
     }
 }
