@@ -65,6 +65,10 @@ public final class TelescopeScreen extends Screen {
     private boolean dragging;
     private double lastMouseX;
     private double lastMouseY;
+    private long scanStartedAt = -1L;
+    private boolean scanSent;
+    private int hoveredX;
+    private int hoveredY;
 
     public TelescopeScreen(int tier, BlockPos telescopePos) {
         super(Text.translatable("screen.frontiercosmos.telescope.title"));
@@ -80,8 +84,7 @@ public final class TelescopeScreen extends Screen {
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
-        context.fill(0, 0, width, height, 0xFF030711);
-        drawBackgroundStars(context);
+        // Transparent overlay: render the real Minecraft world and sky underneath.
         int centerX = width / 2;
         int centerY = height / 2;
         double horizontalFov = 100.0 / zoom;
@@ -148,6 +151,8 @@ public final class TelescopeScreen extends Screen {
         }
 
         drawInterface(context, mouseX, mouseY, centerX, centerY);
+        updateScan();
+        if (scanStartedAt >= 0L && hoveredObject >= 0) drawScanRing(context, hoveredX, hoveredY, scanProgress());
         super.render(context, mouseX, mouseY, delta);
     }
 
@@ -228,6 +233,30 @@ public final class TelescopeScreen extends Screen {
         context.drawCenteredTextWithShadow(textRenderer,
                 Text.translatable("screen.frontiercosmos.sky.controls"),
                 centerX, height - 18, 0xFFC1CED5);
+    }
+
+
+    private double scanProgress() {
+        return scanStartedAt < 0L ? 0.0 : Math.min(1.0, (System.currentTimeMillis() - scanStartedAt) / 2600.0);
+    }
+
+    private void updateScan() {
+        if (scanStartedAt >= 0L && !scanSent && hoveredObject >= 0 && scanProgress() >= 1.0) {
+            String id = hoveredObject < STAR_IDS.length ? STAR_IDS[hoveredObject]
+                    : PLANET_IDS[hoveredObject - STAR_IDS.length];
+            ClientPlayNetworking.send(ModNetworking.RESEARCH_OBJECT,
+                    ModNetworking.createResearchPayload(id, telescopePos));
+            scanSent = true;
+        }
+    }
+
+    private void drawScanRing(DrawContext context, int cx, int cy, double progress) {
+        for (int i = 0; i < (int)(progress * 64); i++) {
+            double a = -Math.PI / 2.0 + Math.PI * 2.0 * i / 64.0;
+            int x = cx + (int)(Math.cos(a) * 18);
+            int y = cy + (int)(Math.sin(a) * 18);
+            context.fill(x - 1, y - 1, x + 2, y + 2, 0xFFFFD36E);
+        }
     }
 
     private int connectedCount(int constellation) {
@@ -317,10 +346,8 @@ public final class TelescopeScreen extends Screen {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT && hoveredObject >= 0) {
-            String id = hoveredObject < STAR_IDS.length
-                    ? STAR_IDS[hoveredObject] : PLANET_IDS[hoveredObject - STAR_IDS.length];
-            ClientPlayNetworking.send(ModNetworking.RESEARCH_OBJECT,
-                    ModNetworking.createResearchPayload(id, telescopePos));
+            scanStartedAt = System.currentTimeMillis();
+            scanSent = false;
             return true;
         }
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
@@ -340,6 +367,11 @@ public final class TelescopeScreen extends Screen {
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             dragging = false;
+            return true;
+        }
+        if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
+            scanStartedAt = -1L;
+            scanSent = false;
             return true;
         }
         return super.mouseReleased(mouseX, mouseY, button);
