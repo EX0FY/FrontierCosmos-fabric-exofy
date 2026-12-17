@@ -17,5 +17,6 @@
   "screen.frontiercosmos.telescope.title": "THE ASTRONOMER'S FRONTIER",
   "screen.frontiercosmos.telescope.tier": "Instrument level: %s",
   "screen.frontiercosmos.telescope.zoom": "Magnification: %s×",
-  "screen.frontiercosmos.telescope.controls": "Drag to look  •  Scroll to zoom  •  SHIFT to leave"
+  "screen.frontiercosmos.telescope.controls": "Drag to look  •  Scroll to zoom  •  SHIFT to leave",
+  "message.frontiercosmos.research.progress": "Research: %s — %s%%"
 }
