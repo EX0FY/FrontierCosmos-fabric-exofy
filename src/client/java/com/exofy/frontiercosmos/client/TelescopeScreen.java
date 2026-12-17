@@ -141,7 +141,7 @@ public final class TelescopeScreen extends Screen {
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT && hoveredObject >= 0) {
             ClientPlayNetworking.send(ModNetworking.RESEARCH_OBJECT,
-                    ModNetworking.createResearchPayload(OBJECT_IDS[hoveredObject]));
+                    ModNetworking.createResearchPayload(OBJECT_IDS[hoveredObject], telescopePos));
             return true;
         }
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
