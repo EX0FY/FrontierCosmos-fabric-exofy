@@ -64,7 +64,7 @@ public final class ModNetworking {
         }
 
         if (telescope.getTier() < object.requiredTier()) {
-            player.sendMessage(net.minecraft.text.Text.literal("This object requires a higher telescope level."), true);
+            player.sendMessage(net.minecraft.text.Text.translatable("message.frontiercosmos.research.tier_required"), true);
             return;
         }
 
