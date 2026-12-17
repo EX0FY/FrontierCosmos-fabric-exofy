@@ -10,7 +10,8 @@ public final class FrontierCosmosClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(ModNetworking.OPEN_TELESCOPE,
                 (client, handler, buf, responseSender) -> {
                     int tier = buf.readVarInt();
-                    client.execute(() -> client.setScreen(new TelescopeScreen(tier)));
+                    net.minecraft.util.math.BlockPos telescopePos = buf.readBlockPos();
+                    client.execute(() -> client.setScreen(new TelescopeScreen(tier, telescopePos)));
                 });
     }
 }
