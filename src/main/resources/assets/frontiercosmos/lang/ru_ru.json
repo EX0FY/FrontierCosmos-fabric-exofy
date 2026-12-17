@@ -22,5 +22,15 @@
   "message.frontiercosmos.research.progress": "Исследование: %s — %s%%",
   "message.frontiercosmos.research.too_far": "Подойдите ближе к телескопу.",
   "message.frontiercosmos.research.no_telescope": "Телескоп больше не установлен на этом месте.",
-  "message.frontiercosmos.research.tier_required": "Для этого объекта нужен телескоп более высокого уровня."
+  "message.frontiercosmos.research.tier_required": "Для этого объекта нужен телескоп более высокого уровня.",
+  "screen.frontiercosmos.sky.heading": "НАБЛЮДЕНИЕ НЕБА",
+  "screen.frontiercosmos.sky.instrument": "Оптика %s  •  Увеличение %s×",
+  "screen.frontiercosmos.sky.field_notes": "ПОЛЕВЫЕ ЗАМЕТКИ",
+  "screen.frontiercosmos.sky.lines": "Соединено линий: %s / %s",
+  "screen.frontiercosmos.sky.find_stars": "Найди яркие звёзды",
+  "screen.frontiercosmos.sky.connect": "Соедини их в созвездия",
+  "screen.frontiercosmos.sky.completed": "Созвездия: %s / %s",
+  "screen.frontiercosmos.sky.night_survey": "Ночное наблюдение",
+  "screen.frontiercosmos.sky.selected": "Выбрана: %s",
+  "screen.frontiercosmos.sky.controls": "ЛКМ — выбрать и соединить звёзды  •  Перетаскивание — обзор  •  ПКМ — изучить объект  •  Колесо — масштаб  •  SHIFT — выход"
 }
