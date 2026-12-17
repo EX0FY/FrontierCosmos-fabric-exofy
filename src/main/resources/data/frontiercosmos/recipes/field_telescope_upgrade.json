@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "GLG",
+    "BMB",
+    " I "
+  ],
+  "key": {
+    "G": {
+      "item": "frontiercosmos:optical_glass"
+    },
+    "L": {
+      "item": "frontiercosmos:astronomical_lens"
+    },
+    "B": {
+      "item": "frontiercosmos:brass_mechanism"
+    },
+    "M": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    }
+  },
+  "result": {
+    "item": "frontiercosmos:field_telescope_upgrade"
+  }
+}
