@@ -67,11 +67,6 @@ public final class TelescopeScreen extends Screen {
             context.fill(sx[i], sy[i], sx[i] + size, sy[i] + size, color);
         }
 
-        // Orion's belt and shoulders are drawn only when the relevant stars are in view.
-        drawConstellationLine(context, 4, 5, sx, sy, visible);
-        drawConstellationLine(context, 5, 6, sx, sy, visible);
-        drawConstellationLine(context, 6, 7, sx, sy, visible);
-
         hoveredObject = -1;
         double nearest = 14.0;
         for (int i = 0; i < SKY_OBJECTS.length; i++) {
@@ -127,24 +122,10 @@ public final class TelescopeScreen extends Screen {
         return angle;
     }
 
-    private void drawConstellationLine(DrawContext context, int a, int b,
-                                       int[] x, int[] y, boolean[] visible) {
-        if (a >= STAR_COUNT || b >= STAR_COUNT || !visible[a] || !visible[b]) return;
-        int dx = Math.abs(x[b] - x[a]);
-        int dy = Math.abs(y[b] - y[a]);
-        int steps = Math.max(dx, dy);
-        if (steps == 0) return;
-        for (int i = 0; i <= steps; i++) {
-            int px = x[a] + (x[b] - x[a]) * i / steps;
-            int py = y[a] + (y[b] - y[a]) * i / steps;
-            context.fill(px, py, px + 1, py + 1, 0x667F9AB8);
-        }
-    }
-
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double amount) {
         zoom = Math.max(1.0, Math.min(tier == 1 ? 4.0 : tier == 2 ? 8.0 : 16.0,
-                zoom + verticalAmount * 0.5));
+                zoom + amount * 0.5));
         return true;
     }
 
