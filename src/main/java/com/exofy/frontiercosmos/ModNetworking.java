@@ -27,9 +27,10 @@ public final class ModNetworking {
         return buf;
     }
 
-    public static PacketByteBuf createResearchPayload(String objectId) {
+    public static PacketByteBuf createResearchPayload(String objectId, BlockPos telescopePos) {
         PacketByteBuf buf = PacketByteBufs.create();
         buf.writeString(objectId, 64);
+        buf.writeBlockPos(telescopePos);
         return buf;
     }
 
@@ -37,18 +38,22 @@ public final class ModNetworking {
         ServerPlayNetworking.registerGlobalReceiver(RESEARCH_OBJECT,
                 (server, player, handler, buf, responseSender) -> {
                     String objectId = buf.readString(64);
-                    server.execute(() -> processResearch(player, objectId));
+                    BlockPos telescopePos = buf.readBlockPos();
+                    server.execute(() -> processResearch(player, objectId, telescopePos));
                 });
     }
 
-    private static void processResearch(ServerPlayerEntity player, String objectId) {
+    private static void processResearch(ServerPlayerEntity player, String objectId, BlockPos telescopePos) {
         var object = CelestialCatalog.get(objectId);
-        if (object == null) return;
-
-        BlockPos telescopePos = player.getBlockPos();
-        TelescopeBlock telescope = findNearbyTelescope(player);
-        if (telescope == null) {
-            player.sendMessage(net.minecraft.text.Text.literal("You must observe from a nearby telescope."), true);
+        if (object == null || !player.getWorld().isChunkLoaded(telescopePos)) return;
+        if (player.squaredDistanceTo(telescopePos.getX() + 0.5,
+                telescopePos.getY() + 0.5, telescopePos.getZ() + 0.5) > 64.0) {
+            player.sendMessage(net.minecraft.text.Text.translatable("message.frontiercosmos.research.too_far"), true);
+            return;
+        }
+        var block = player.getWorld().getBlockState(telescopePos).getBlock();
+        if (!(block instanceof TelescopeBlock telescope)) {
+            player.sendMessage(net.minecraft.text.Text.translatable("message.frontiercosmos.research.no_telescope"), true);
             return;
         }
 
@@ -72,13 +77,4 @@ public final class ModNetworking {
         ResearchManager.addResearch(player, objectId, telescope.getTier(), 5);
     }
 
-    private static TelescopeBlock findNearbyTelescope(ServerPlayerEntity player) {
-        BlockPos origin = player.getBlockPos();
-        for (BlockPos pos : BlockPos.iterateOutwards(origin, 4, 3, 4)) {
-            if (player.squaredDistanceTo(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > 64.0) continue;
-            var block = player.getWorld().getBlockState(pos).getBlock();
-            if (block instanceof TelescopeBlock telescope) return telescope;
-        }
-        return null;
-    }
 }
