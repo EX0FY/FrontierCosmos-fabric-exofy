@@ -69,11 +69,16 @@ public final class TelescopeScreen extends Screen {
     private boolean scanSent;
     private int hoveredX;
     private int hoveredY;
+    private int scanTarget = -1;
 
     public TelescopeScreen(int tier, BlockPos telescopePos) {
         super(Text.translatable("screen.frontiercosmos.telescope.title"));
         this.tier = Math.max(1, Math.min(3, tier));
         this.telescopePos = telescopePos;
+        if (client != null && client.player != null) {
+            this.yaw = client.player.getYaw();
+            this.pitch = client.player.getPitch();
+        }
         Random random = new Random(0x46524F4E54494552L);
         for (int i = 0; i < STAR_COUNT; i++) {
             backgroundAzimuth[i] = random.nextDouble() * 360.0;
@@ -254,9 +259,9 @@ public final class TelescopeScreen extends Screen {
     }
 
     private void updateScan() {
-        if (scanStartedAt >= 0L && !scanSent && hoveredObject >= 0 && scanProgress() >= 1.0) {
-            String id = hoveredObject < STAR_IDS.length ? STAR_IDS[hoveredObject]
-                    : PLANET_IDS[hoveredObject - STAR_IDS.length];
+        if (scanStartedAt >= 0L && !scanSent && scanTarget >= 0 && scanProgress() >= 1.0) {
+            String id = scanTarget < STAR_IDS.length ? STAR_IDS[scanTarget]
+                    : PLANET_IDS[scanTarget - STAR_IDS.length];
             ClientPlayNetworking.send(ModNetworking.RESEARCH_OBJECT,
                     ModNetworking.createResearchPayload(id, telescopePos));
             scanSent = true;
@@ -360,6 +365,7 @@ public final class TelescopeScreen extends Screen {
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT && hoveredObject >= 0) {
             scanStartedAt = System.currentTimeMillis();
+            scanTarget = hoveredObject;
             scanSent = false;
             return true;
         }
@@ -384,6 +390,7 @@ public final class TelescopeScreen extends Screen {
         }
         if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
             scanStartedAt = -1L;
+            scanTarget = -1;
             scanSent = false;
             return true;
         }
@@ -395,6 +402,10 @@ public final class TelescopeScreen extends Screen {
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && dragging) {
             yaw = (yaw - deltaX * 0.22) % 360.0;
             pitch = Math.max(-89.0, Math.min(89.0, pitch + deltaY * 0.22));
+            if (client != null && client.player != null) {
+                client.player.setYaw((float) yaw);
+                client.player.setPitch((float) pitch);
+            }
             lastMouseX = mouseX;
             lastMouseY = mouseY;
             return true;
