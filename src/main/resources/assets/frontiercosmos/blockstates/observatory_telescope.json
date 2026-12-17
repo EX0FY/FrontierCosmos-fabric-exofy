@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "frontiercosmos:block/observatory_telescope"
+    }
+  }
+}
