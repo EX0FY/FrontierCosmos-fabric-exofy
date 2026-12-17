@@ -22,5 +22,15 @@
   "message.frontiercosmos.research.progress": "Research: %s — %s%%",
   "message.frontiercosmos.research.too_far": "Move closer to the telescope.",
   "message.frontiercosmos.research.no_telescope": "There is no telescope at this position anymore.",
-  "message.frontiercosmos.research.tier_required": "This object requires a higher telescope level."
+  "message.frontiercosmos.research.tier_required": "This object requires a higher telescope level.",
+  "screen.frontiercosmos.sky.heading": "SKY SURVEY",
+  "screen.frontiercosmos.sky.instrument": "Optics %s  •  Zoom %s×",
+  "screen.frontiercosmos.sky.field_notes": "FIELD NOTES",
+  "screen.frontiercosmos.sky.lines": "Traced lines: %s / %s",
+  "screen.frontiercosmos.sky.find_stars": "Find bright stars",
+  "screen.frontiercosmos.sky.connect": "Connect them into shapes",
+  "screen.frontiercosmos.sky.completed": "Constellations: %s / %s",
+  "screen.frontiercosmos.sky.night_survey": "Night observation",
+  "screen.frontiercosmos.sky.selected": "Selected: %s",
+  "screen.frontiercosmos.sky.controls": "LMB — select and connect stars  •  Drag — move sky  •  RMB — study object  •  Wheel — zoom  •  SHIFT — exit"
 }
