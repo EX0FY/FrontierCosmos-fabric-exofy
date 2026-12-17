@@ -131,7 +131,7 @@ public final class TelescopeScreen extends Screen {
 
         // Planets and the Moon require better optics.
         for (int i = 0; i < PLANET_IDS.length; i++) {
-            if (tier < 2 && i != 5) continue;
+            if (tier < 2) continue;
             double[] point = project(PLANET_POSITIONS[i][0], PLANET_POSITIONS[i][1], horizontalFov, verticalFov);
             if (point == null) continue;
             int x = centerX + (int)(point[0] * centerX);
