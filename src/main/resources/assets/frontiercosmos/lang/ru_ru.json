@@ -1,13 +1,21 @@
 {
-  "item.frontiercosmos.astronomy_album": "Альбом астронома",
+  "item.frontiercosmos.astronomy_album": "Полевой журнал астронома",
   "item.frontiercosmos.optical_glass": "Оптическое стекло",
   "item.frontiercosmos.brass_mechanism": "Латунный механизм",
   "item.frontiercosmos.astronomical_lens": "Астрономическая линза",
-  "item.frontiercosmos.meteorite_fragment": "Метеоритный осколок",
+  "item.frontiercosmos.meteorite_fragment": "Фрагмент метеорита",
   "item.frontiercosmos.stardust": "Звёздная пыль",
-  "item.frontiercosmos.astronomy_album.open_hint": "Интерфейс альбома астронома появится в следующем обновлении.",
+  "item.frontiercosmos.field_telescope_upgrade": "Комплект улучшения исследовательского телескопа",
+  "item.frontiercosmos.observatory_telescope_upgrade": "Комплект улучшения обсерватории",
   "block.frontiercosmos.field_telescope": "Полевой телескоп",
   "block.frontiercosmos.research_telescope": "Исследовательский телескоп",
-  "block.frontiercosmos.observatory_telescope": "Обсерваторный телескоп",
-  "block.frontiercosmos.astronomy_exhibit_stand": "Музейный стенд"
+  "block.frontiercosmos.observatory_telescope": "Телескоп обсерватории",
+  "block.frontiercosmos.astronomy_exhibit_stand": "Подставка музейного экспоната",
+  "item.frontiercosmos.astronomy_album.open_hint": "Полевой журнал появится в одном из следующих обновлений.",
+  "message.frontiercosmos.telescope.daytime": "Небо слишком яркое. Вернитесь ночью для наблюдений.",
+  "message.frontiercosmos.telescope.upgraded": "Телескоп улучшен.",
+  "screen.frontiercosmos.telescope.title": "РУБЕЖ АСТРОНОМА",
+  "screen.frontiercosmos.telescope.tier": "Уровень инструмента: %s",
+  "screen.frontiercosmos.telescope.zoom": "Увеличение: %s×",
+  "screen.frontiercosmos.telescope.controls": "Перемещение мышью  •  Колесо — масштаб  •  SHIFT — выход"
 }
