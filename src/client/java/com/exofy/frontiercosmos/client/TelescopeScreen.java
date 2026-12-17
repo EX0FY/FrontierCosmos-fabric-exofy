@@ -1,5 +1,8 @@
 package com.exofy.frontiercosmos.client;
 
+import com.exofy.frontiercosmos.ModNetworking;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
@@ -17,11 +20,15 @@ public final class TelescopeScreen extends Screen {
             {212.0, 48.0, 0.85, 0xFFFFDFA0}, // Jupiter
             {286.0, 22.0, 0.80, 0xFFE6D6A0}  // Saturn
     };
+    private static final String[] OBJECT_IDS = {
+            "sirius", "polaris", "betelgeuse", "mars", "jupiter", "saturn"
+    };
     private static final String[] OBJECT_NAMES = {
             "Sirius", "Polaris", "Betelgeuse", "Mars", "Jupiter", "Saturn"
     };
 
     private final int tier;
+    private final BlockPos telescopePos;
     private final double[] starAzimuth = new double[STAR_COUNT];
     private final double[] starElevation = new double[STAR_COUNT];
     private final float[] starBrightness = new float[STAR_COUNT];
@@ -33,9 +40,10 @@ public final class TelescopeScreen extends Screen {
     private double lastMouseX;
     private double lastMouseY;
 
-    public TelescopeScreen(int tier) {
+    public TelescopeScreen(int tier, BlockPos telescopePos) {
         super(Text.translatable("screen.frontiercosmos.telescope.title"));
         this.tier = Math.max(1, Math.min(3, tier));
+        this.telescopePos = telescopePos;
         Random random = new Random(0x46524F4E54494552L);
         for (int i = 0; i < STAR_COUNT; i++) {
             starAzimuth[i] = random.nextDouble() * 360.0;
@@ -131,6 +139,11 @@ public final class TelescopeScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT && hoveredObject >= 0) {
+            ClientPlayNetworking.send(ModNetworking.RESEARCH_OBJECT,
+                    ModNetworking.createResearchPayload(OBJECT_IDS[hoveredObject]));
+            return true;
+        }
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             dragging = true;
             lastMouseX = mouseX;
