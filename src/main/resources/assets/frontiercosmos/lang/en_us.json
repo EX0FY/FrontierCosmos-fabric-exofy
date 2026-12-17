@@ -1,13 +1,21 @@
 {
-  "item.frontiercosmos.astronomy_album": "Astronomer's Album",
+  "item.frontiercosmos.astronomy_album": "Astronomer's Field Journal",
   "item.frontiercosmos.optical_glass": "Optical Glass",
   "item.frontiercosmos.brass_mechanism": "Brass Mechanism",
   "item.frontiercosmos.astronomical_lens": "Astronomical Lens",
   "item.frontiercosmos.meteorite_fragment": "Meteorite Fragment",
   "item.frontiercosmos.stardust": "Stardust",
-  "item.frontiercosmos.astronomy_album.open_hint": "The astronomy album interface is coming soon.",
+  "item.frontiercosmos.field_telescope_upgrade": "Research Telescope Upgrade Kit",
+  "item.frontiercosmos.observatory_telescope_upgrade": "Observatory Upgrade Kit",
   "block.frontiercosmos.field_telescope": "Field Telescope",
   "block.frontiercosmos.research_telescope": "Research Telescope",
   "block.frontiercosmos.observatory_telescope": "Observatory Telescope",
-  "block.frontiercosmos.astronomy_exhibit_stand": "Astronomy Exhibit Stand"
+  "block.frontiercosmos.astronomy_exhibit_stand": "Astronomy Exhibit Stand",
+  "item.frontiercosmos.astronomy_album.open_hint": "Your field journal will be available in a later update.",
+  "message.frontiercosmos.telescope.daytime": "The sky is too bright. Return at night to observe.",
+  "message.frontiercosmos.telescope.upgraded": "Telescope upgraded.",
+  "screen.frontiercosmos.telescope.title": "THE ASTRONOMER'S FRONTIER",
+  "screen.frontiercosmos.telescope.tier": "Instrument level: %s",
+  "screen.frontiercosmos.telescope.zoom": "Magnification: %s×",
+  "screen.frontiercosmos.telescope.controls": "Drag to look  •  Scroll to zoom  •  SHIFT to leave"
 }
