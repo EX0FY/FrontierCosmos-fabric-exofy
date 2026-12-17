@@ -1,0 +1,13 @@
+{
+  "item.frontiercosmos.astronomy_album": "Альбом астронома",
+  "item.frontiercosmos.optical_glass": "Оптическое стекло",
+  "item.frontiercosmos.brass_mechanism": "Латунный механизм",
+  "item.frontiercosmos.astronomical_lens": "Астрономическая линза",
+  "item.frontiercosmos.meteorite_fragment": "Метеоритный осколок",
+  "item.frontiercosmos.stardust": "Звёздная пыль",
+  "item.frontiercosmos.astronomy_album.open_hint": "Интерфейс альбома астронома появится в следующем обновлении.",
+  "block.frontiercosmos.field_telescope": "Полевой телескоп",
+  "block.frontiercosmos.research_telescope": "Исследовательский телескоп",
+  "block.frontiercosmos.observatory_telescope": "Обсерваторный телескоп",
+  "block.frontiercosmos.astronomy_exhibit_stand": "Музейный стенд"
+}
