@@ -246,12 +246,13 @@ public final class TelescopeScreen extends Screen {
         int rightHeight = 178;
         drawPanel(context, right - rightWidth, top, right, top + rightHeight);
         context.drawTextWithShadow(textRenderer, Text.literal("Цели"), right - rightWidth + 18, top + 13, 0xFFFFD36E);
-        String targetName = hoveredObject < 0 ? "Наведите прицел на объект"
-                : hoveredObject < STAR_IDS.length ? STAR_NAMES[hoveredObject]
-                : PLANET_NAMES[hoveredObject - STAR_IDS.length];
+        int displayedObject = scanStartedAt >= 0L && scanTarget >= 0 ? scanTarget : hoveredObject;
+        String targetName = displayedObject < 0 ? "Наведите прицел на объект"
+                : displayedObject < STAR_IDS.length ? STAR_NAMES[displayedObject]
+                : PLANET_NAMES[displayedObject - STAR_IDS.length];
         context.drawTextWithShadow(textRenderer, Text.literal("✧  " + targetName),
                 right - rightWidth + 18, top + 48, 0xFFE8EDF7);
-        int targetProgress = getResearchProgress(hoveredObject);
+        int targetProgress = getResearchProgress(displayedObject);
         context.drawTextWithShadow(textRenderer,
                 Text.literal("Открытие: " + targetProgress + "%"),
                 right - rightWidth + 36, top + 72, 0xFF78DDE2);
@@ -291,6 +292,11 @@ public final class TelescopeScreen extends Screen {
 
     public static void updateResearchProgress(String objectId, int progress) {
         RESEARCH_PROGRESS.put(objectId, Math.max(0, Math.min(100, progress)));
+    }
+
+    public static void replaceResearchProgress(Map<String, Integer> progress) {
+        RESEARCH_PROGRESS.clear();
+        progress.forEach(TelescopeScreen::updateResearchProgress);
     }
 
     private int getResearchProgress(int objectIndex) {
