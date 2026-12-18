@@ -340,7 +340,7 @@ public final class TelescopeHud {
                 "Мышь — осмотреть небо",
                 "R — удерживать для сканирования",
                 "F — соединить выбранные звёзды",
-                "[ / ] — изменить увеличение",
+                "- / = — изменить увеличение",
                 "Левый Shift — выйти из режима"
         };
         int lineY = top + 99;
@@ -428,6 +428,7 @@ public final class TelescopeHud {
     private static double[] project(double targetYaw, double targetElevation,
                                     double viewYaw, double viewElevation,
                                     double horizontalFov, double verticalFov) {
+        if (targetElevation < 0.0) return null;
         double relativeYaw = normalizeAngle(targetYaw - viewYaw);
         double relativeElevation = targetElevation - viewElevation;
         if (Math.abs(relativeYaw) > horizontalFov * 0.5
