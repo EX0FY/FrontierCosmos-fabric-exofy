@@ -31,9 +31,13 @@ public final class ResearchManager {
             return getProgress(player, objectId);
         }
         PlayerAstronomyData data = PlayerAstronomyData.get(player.getServerWorld());
+        int previousProgress = data.getProgress(player.getUuid(), objectId);
+        if (previousProgress >= 100) return previousProgress;
         int oldLevel = getLevel(player);
-        data.addExperience(player.getUuid(), Math.max(1, amount));
         int updated = data.addProgress(player.getUuid(), objectId, amount);
+        if (updated > previousProgress) {
+            data.addExperience(player.getUuid(), updated - previousProgress);
+        }
         player.sendMessage(net.minecraft.text.Text.translatable(
                 "message.frontiercosmos.research.progress", object.name(), updated), true);
         int newLevel = getLevel(player);
