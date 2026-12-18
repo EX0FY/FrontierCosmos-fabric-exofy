@@ -29,6 +29,8 @@ public final class ModNetworking {
         Map<String,Integer> progress=ResearchManager.getAllProgress(player);
         PacketByteBuf buf=PacketByteBufs.create(); buf.writeVarInt(progress.size());
         for(Map.Entry<String,Integer> entry:progress.entrySet()){buf.writeString(entry.getKey(),64);buf.writeVarInt(entry.getValue());}
+        buf.writeVarInt(ResearchManager.getExperience(player));
+        buf.writeVarInt(ResearchManager.getLevel(player));
         return buf;
     }
     public static void registerServerReceivers() {
