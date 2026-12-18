@@ -11,11 +11,13 @@ import net.minecraft.util.math.BlockPos;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Map;
 import java.util.UUID;
 
 public final class ModNetworking {
     public static final Identifier OPEN_TELESCOPE = FrontierCosmos.id("open_telescope");
     public static final Identifier RESEARCH_OBJECT = FrontierCosmos.id("research_object");
+    public static final Identifier RESEARCH_STATE = FrontierCosmos.id("research_state");
     private static final Map<UUID, Map<String, Long>> LAST_RESEARCH = new HashMap<>();
 
     private ModNetworking() {}
@@ -31,6 +33,17 @@ public final class ModNetworking {
         PacketByteBuf buf = PacketByteBufs.create();
         buf.writeString(objectId, 64);
         buf.writeBlockPos(telescopePos);
+        return buf;
+    }
+
+    public static PacketByteBuf createResearchStatePayload(ServerPlayerEntity player) {
+        Map<String, Integer> progress = ResearchManager.getAllProgress(player);
+        PacketByteBuf buf = PacketByteBufs.create();
+        buf.writeVarInt(progress.size());
+        for (Map.Entry<String, Integer> entry : progress.entrySet()) {
+            buf.writeString(entry.getKey(), 64);
+            buf.writeVarInt(entry.getValue());
+        }
         return buf;
     }
 
@@ -74,8 +87,24 @@ public final class ModNetworking {
         if (now - previous < 40L) return;
         playerCooldowns.put(objectId, now);
 
-        int researchAmount = "constellation".equals(object.category()) ? 100 : 5;
-        ResearchManager.addResearch(player, objectId, telescope.getTier(), researchAmount);
+        int previousProgress = ResearchManager.getProgress(player, objectId);
+        int researchAmount = switch (object.category()) {
+            case "constellation" -> 100;
+            case "star" -> 20;
+            case "planet", "satellite", "comet" -> 10;
+            default -> 5;
+        };
+        int updatedProgress = ResearchManager.addResearch(player, objectId, telescope.getTier(), researchAmount);
+        ServerPlayNetworking.send(player, RESEARCH_STATE, createResearchStatePayload(player));
+
+        if (previousProgress < 100 && updatedProgress >= 100) {
+            net.minecraft.item.ItemStack reward = new net.minecraft.item.ItemStack(ModItems.STARDUST);
+            if (!player.getInventory().insertStack(reward)) {
+                player.dropItem(reward, false);
+            }
+            player.sendMessage(net.minecraft.text.Text.literal(
+                    "Полное открытие: " + object.name() + " — получена звёздная пыль."), true);
+        }
     }
 
 }
