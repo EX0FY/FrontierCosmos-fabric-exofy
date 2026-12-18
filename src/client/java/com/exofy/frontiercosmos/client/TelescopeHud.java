@@ -418,16 +418,89 @@ public final class TelescopeHud {
         return a << 24 | Math.min(255, r) << 16 | Math.min(255, g) << 8 | Math.min(255, b);
     }
 
-    private static void drawDeepSkyObject(DrawContext c,int x,int y,int i){
-        switch(i){
-            case 0->{drawLine(c,x+4,y+2,x-17,y-11,0x5577C9F0);drawLine(c,x+3,y+2,x-14,y-5,0xAA9EDDF5);drawLine(c,x+2,y+1,x-10,y+5,0x5577C9F0);c.fill(x-2,y-2,x+4,y+4,0xFFFFE6A3);}
-            case 1->{c.fill(x-17,y-10,x+18,y+11,0x335B8FD6);c.fill(x-12,y-5,x+8,y+7,0x665D8EDB);c.fill(x-7,y-8,x+14,y+3,0x668D6BAF);c.fill(x-4,y-3,x+5,y+5,0xAAE2A8D0);}
-            case 2->{c.fill(x-17,y-10,x+18,y+11,0x337F9BC8);drawLine(c,x-12,y-7,x+12,y+7,0xAAE0A98D);drawLine(c,x-13,y+5,x+11,y-6,0xAA8FC6E5);drawLine(c,x-4,y-9,x+5,y+9,0x888ED0D8);}
-            case 3->{c.fill(x-17,y-10,x+18,y+11,0x334A9ACB);c.fill(x-15,y-4,x+16,y+5,0x886D9CCB);drawLine(c,x-12,y+4,x+12,y-4,0xBBDAE7F5);c.fill(x-4,y-2,x+5,y+3,0xFFE8D9B2);}
-            case 4->{c.fill(x-17,y-10,x+18,y+11,0x336B82B9);c.fill(x-12,y-7,x+9,y+8,0x776A9CCB);c.fill(x+6,y-4,x+14,y+3,0xAA9EC8E0);drawLine(c,x-10,y+5,x+11,y-5,0xAA9BC9E4);}
-            default->{c.fill(x-13,y-1,x+14,y+2,0x9958E3E8);c.fill(x-1,y-13,x+2,y+14,0x9958E3E8);c.fill(x-6,y-6,x+7,y+7,0x4458E3E8);c.fill(x-3,y-3,x+4,y+4,0xFFFFE6A3);}
+    private static void drawDeepSkyObject(DrawContext c, int x, int y, int i) {
+        // Procedural deep-sky sprites use a stable pixel grid so every object
+        // keeps its own silhouette instead of looking like a colored rectangle.
+        int seed = 0x51F15E + i * 7919;
+        if (i == 0) {
+            // Halley: bright icy nucleus and a layered, curved dust/gas tail.
+            for (int py = -13; py <= 13; py++) {
+                for (int px = -28; px <= 15; px++) {
+                    double curve = -7.0 + px * 0.22;
+                    double spread = Math.max(1.0, (px + 30) * 0.24);
+                    double d = Math.abs(py - curve);
+                    if (px < 3 && d < spread && (pixelHash(px, py, seed) & 3) != 0) {
+                        int color = d < spread * 0.35 ? 0xAAE9F7FF : 0x6688C9E8;
+                        c.fill(x + px, y + py, x + px + 1, y + py + 1, color);
+                    }
+                }
+            }
+            c.fill(x - 2, y - 3, x + 4, y + 3, 0xFFFFF1C4);
+            c.fill(x - 1, y - 2, x + 3, y + 2, 0xFFFFFFFF);
+            return;
         }
-        if(i>0&&i<5)c.fill(x-2,y-2,x+3,y+3,0xFFFFE6C0);
+
+        for (int py = -17; py <= 17; py++) {
+            for (int px = -23; px <= 23; px++) {
+                double nx = px / 23.0;
+                double ny = py / 17.0;
+                double radius = Math.sqrt(nx * nx + ny * ny);
+                double angle = Math.atan2(ny, nx);
+                int noise = pixelHash(px, py, seed);
+                double grain = ((noise >>> 8) & 255) / 255.0;
+                int color = 0;
+                boolean visible = false;
+
+                if (i == 1) {
+                    // Orion: asymmetric emission cloud with a dark central bay.
+                    double lobeA = Math.pow((nx + 0.22) / 0.78, 2) + Math.pow((ny + 0.02) / 0.82, 2);
+                    double lobeB = Math.pow((nx - 0.48) / 0.48, 2) + Math.pow((ny - 0.18) / 0.52, 2);
+                    double cloud = Math.min(lobeA, lobeB);
+                    visible = cloud < 1.0 && grain > 0.16 + cloud * 0.38;
+                    if (visible && !(nx > -0.05 && nx < 0.32 && ny > -0.38 && ny < 0.28))
+                        color = grain > 0.72 ? 0xFFD8A8D9 : grain > 0.42 ? 0xFF9B83CE : 0xFF597FB8;
+                } else if (i == 2) {
+                    // Crab: oval remnant with broken filament strands.
+                    double oval = Math.pow(nx / 0.94, 2) + Math.pow(ny / 0.58, 2);
+                    double filament = Math.sin(angle * 9.0 + radius * 31.0) + Math.cos(angle * 5.0 - radius * 23.0);
+                    visible = oval < 1.0 && Math.abs(filament) > 0.38 && grain > 0.13;
+                    if (visible) color = filament > 0 ? 0xFFDAA58C : 0xFF79B9D2;
+                } else if (i == 3 || i == 4) {
+                    // Spiral galaxies: flattened disk, central bulge and winding arms.
+                    double disk = Math.pow(nx / 1.0, 2) + Math.pow(ny / 0.48, 2);
+                    double spiral = Math.sin(angle * 2.0 - Math.log(Math.max(0.12, radius)) * 5.0
+                            + (i == 4 ? 1.7 : 0.0));
+                    double arm = Math.abs(spiral) < (i == 4 ? 0.28 : 0.34);
+                    double core = Math.exp(-radius * radius * 18.0);
+                    visible = disk < 1.0 && (arm || core > 0.25) && grain > 0.08;
+                    if (visible) {
+                        if (core > 0.56) color = 0xFFFFE6C0;
+                        else if (arm) color = i == 3 ? 0xFFB7CDE4 : 0xFF91C9E4;
+                        else color = i == 3 ? 0xFF7186B7 : 0xFF657EAD;
+                    }
+                } else {
+                    // Wandering star / anomaly: a crisp star with a faint diffraction halo.
+                    double cross = Math.min(Math.abs(nx), Math.abs(ny) * 1.8);
+                    visible = radius < 0.78 && (cross < 0.055 || grain > 0.72);
+                    if (visible) color = radius < 0.18 ? 0xFFFFFFFF : 0xFF79DDE8;
+                }
+
+                if (visible && color != 0) {
+                    int alpha = radius > 0.78 ? 0x55 : radius > 0.58 ? 0x99 : 0xDD;
+                    c.fill(x + px, y + py, x + px + 1, y + py + 1, (color & 0x00FFFFFF) | (alpha << 24));
+                }
+            }
+        }
+
+        if (i == 1) {
+            // Orion's Trapezium: compact hot stars inside the nebula.
+            c.fill(x - 3, y - 2, x - 1, y, 0xFFFFFFFF);
+            c.fill(x + 2, y + 1, x + 4, y + 3, 0xFFFFE6C8);
+        } else if (i == 2) {
+            c.fill(x - 1, y - 1, x + 2, y + 2, 0xFFFFD6B2);
+        } else if (i == 3 || i == 4) {
+            c.fill(x - 2, y - 2, x + 3, y + 3, 0xFFFFE9C9);
+        }
     }
 
     private static void drawConstellationLines(DrawContext context, int[] x, int[] y, boolean[] visible) {
