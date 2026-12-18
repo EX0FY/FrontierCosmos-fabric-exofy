@@ -17,15 +17,30 @@ public final class ResearchManager {
         return PlayerAstronomyData.get(player.getServerWorld()).getAllProgress(player.getUuid());
     }
 
+    public static int getExperience(ServerPlayerEntity player) {
+        return PlayerAstronomyData.get(player.getServerWorld()).getExperience(player.getUuid());
+    }
+
+    public static int getLevel(ServerPlayerEntity player) {
+        return 1 + (int) Math.sqrt(getExperience(player) / 100.0);
+    }
+
     public static int addResearch(ServerPlayerEntity player, String objectId, int telescopeTier, int amount) {
         CelestialObject object = CelestialCatalog.get(objectId);
         if (object == null || telescopeTier < object.requiredTier()) {
             return getProgress(player, objectId);
         }
-        int updated = PlayerAstronomyData.get(player.getServerWorld())
-                .addProgress(player.getUuid(), objectId, amount);
+        PlayerAstronomyData data = PlayerAstronomyData.get(player.getServerWorld());
+        int oldLevel = getLevel(player);
+        data.addExperience(player.getUuid(), Math.max(1, amount));
+        int updated = data.addProgress(player.getUuid(), objectId, amount);
         player.sendMessage(net.minecraft.text.Text.translatable(
                 "message.frontiercosmos.research.progress", object.name(), updated), true);
+        int newLevel = getLevel(player);
+        if (newLevel > oldLevel) {
+            player.sendMessage(net.minecraft.text.Text.literal(
+                    "§bНовый уровень астронома: " + newLevel + " §7— точность наблюдений повышена."), false);
+        }
         return updated;
     }
 }
