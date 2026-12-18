@@ -80,7 +80,7 @@ public final class CelestialSkyRenderer {
         VertexConsumer quads = consumers.getBuffer(RenderLayer.getDebugQuads());
 
         for (int i = 0; i < BACKGROUND_AZIMUTH.length; i++) {
-            float alpha = (int) (night * BACKGROUND_BRIGHTNESS[i] * 220.0f);
+            int alpha = (int) (night * BACKGROUND_BRIGHTNESS[i] * 220.0f);
             if (alpha < 12) continue;
             Vector3f direction = direction(BACKGROUND_AZIMUTH[i], BACKGROUND_ELEVATION[i], skyAngle);
             float size = BACKGROUND_BRIGHTNESS[i] > 0.88f ? 0.34f : 0.19f;
