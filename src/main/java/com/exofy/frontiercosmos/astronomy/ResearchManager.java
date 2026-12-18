@@ -2,6 +2,8 @@ package com.exofy.frontiercosmos.astronomy;
 
 import net.minecraft.server.network.ServerPlayerEntity;
 
+import java.util.Map;
+
 public final class ResearchManager {
     private ResearchManager() {
     }
@@ -9,6 +11,10 @@ public final class ResearchManager {
     public static int getProgress(ServerPlayerEntity player, String objectId) {
         if (CelestialCatalog.get(objectId) == null) return 0;
         return PlayerAstronomyData.get(player.getServerWorld()).getProgress(player.getUuid(), objectId);
+    }
+
+    public static Map<String, Integer> getAllProgress(ServerPlayerEntity player) {
+        return PlayerAstronomyData.get(player.getServerWorld()).getAllProgress(player.getUuid());
     }
 
     public static int addResearch(ServerPlayerEntity player, String objectId, int telescopeTier, int amount) {
