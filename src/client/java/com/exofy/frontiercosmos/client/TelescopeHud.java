@@ -334,44 +334,29 @@ public final class TelescopeHud {
         }
     }
 
-    private static void drawPlanet(DrawContext context, int x, int y, int index) {
-        int radius = index == 1 || index == 2 || index == 5 ? 6 : 5;
-        int color = switch (index) {
-            case 0 -> 0xFFE17D55;
-            case 1 -> 0xFFE8C77F;
-            case 2 -> 0xFFD8C99D;
-            case 3 -> 0xFFE8D6B0;
-            case 4 -> 0xFFB7C7D2;
-            default -> 0xFFB9C1CB;
-        };
-        context.fill(x - radius - 5, y - 1, x + radius + 6, y + 2, 0x668A7957);
-        context.fill(x - radius, y - radius, x + radius + 1, y + radius + 1, color);
-        context.fill(x - radius + 2, y - radius + 2, x + radius - 1, y + radius - 1, 0x66FFFFFF);
-        if (index == 2) {
-            context.fill(x - 11, y - 1, x + 12, y + 2, 0x99D8C99D);
+    private static void drawPlanet(DrawContext c,int x,int y,int i){
+        int r=7;
+        switch(i){
+            case 0->{c.fill(x-r,y-r,x+r+1,y+r+1,0xFFE17D55);c.fill(x-4,y-4,x+2,y-2,0xFFB94F3E);c.fill(x+1,y+1,x+6,y+3,0xFF9D493C);c.fill(x-2,y-7,x+3,y-5,0xFFFFD8B8);}
+            case 1->{c.fill(x-r,y-r,x+r+1,y+r+1,0xFFE8C77F);c.fill(x-6,y-4,x+7,y-2,0xFFB98758);c.fill(x-7,y+1,x+8,y+3,0xFFF5E1B2);c.fill(x-5,y+5,x+6,y+6,0xFFB98758);c.fill(x+1,y+1,x+5,y+3,0xFFB85F4D);}
+            case 2->{c.fill(x-13,y-3,x+14,y+4,0x99D8C99D);c.fill(x-r,y-r+1,x+r+1,y+r,0xFFE7D6A5);c.fill(x-5,y-3,x+5,y-1,0xFFBCA77B);c.fill(x-5,y+2,x+6,y+4,0xFFF3E6C2);}
+            case 3->{c.fill(x-r,y-r,x+r+1,y+r+1,0xFFF1D9A2);c.fill(x-5,y-4,x+5,y-2,0xFFD5B77C);c.fill(x-6,y+1,x+4,y+3,0xFFFFEBC5);c.fill(x-2,y+5,x+6,y+6,0xFFD5B77C);}
+            case 4->{c.fill(x-r,y-r,x+r+1,y+r+1,0xFF9EADB4);c.fill(x-5,y-4,x-2,y-1,0xFF71818A);c.fill(x+2,y-5,x+5,y-2,0xFFD0D8D8);c.fill(x+1,y+2,x+5,y+5,0xFF788991);c.fill(x-1,y-1,x+2,y+1,0xFF687982);}
+            default->{c.fill(x-r,y-r,x+r+1,y+r+1,0xFFB9C1CB);c.fill(x-5,y-4,x-1,y,0xFF858F9A);c.fill(x+2,y-5,x+5,y-2,0xFFE0E4E6);c.fill(x+1,y+2,x+5,y+5,0xFF89939D);c.fill(x-1,y-1,x+2,y+1,0xFF78838D);}
         }
+        c.fill(x-r+2,y-r+1,x-r+5,y-r+3,0x77FFFFFF);
     }
 
-
-    private static void drawDeepSkyObject(DrawContext context, int x, int y, int index) {
-        if (index == 0) {
-            drawLine(context, x + 3, y + 2, x - 13, y - 9, 0x997FC9E8);
-            drawLine(context, x + 2, y + 2, x - 9, y - 4, 0xAAE5F4FF);
-            context.fill(x - 2, y - 2, x + 4, y + 4, 0xFFFFE6A3);
-            return;
+    private static void drawDeepSkyObject(DrawContext c,int x,int y,int i){
+        switch(i){
+            case 0->{drawLine(c,x+4,y+2,x-17,y-11,0x5577C9F0);drawLine(c,x+3,y+2,x-14,y-5,0xAA9EDDF5);drawLine(c,x+2,y+1,x-10,y+5,0x5577C9F0);c.fill(x-2,y-2,x+4,y+4,0xFFFFE6A3);}
+            case 1->{c.fill(x-17,y-10,x+18,y+11,0x335B8FD6);c.fill(x-12,y-5,x+8,y+7,0x665D8EDB);c.fill(x-7,y-8,x+14,y+3,0x668D6BAF);c.fill(x-4,y-3,x+5,y+5,0xAAE2A8D0);}
+            case 2->{c.fill(x-17,y-10,x+18,y+11,0x337F9BC8);drawLine(c,x-12,y-7,x+12,y+7,0xAAE0A98D);drawLine(c,x-13,y+5,x+11,y-6,0xAA8FC6E5);drawLine(c,x-4,y-9,x+5,y+9,0x888ED0D8);}
+            case 3->{c.fill(x-17,y-10,x+18,y+11,0x334A9ACB);c.fill(x-15,y-4,x+16,y+5,0x886D9CCB);drawLine(c,x-12,y+4,x+12,y-4,0xBBDAE7F5);c.fill(x-4,y-2,x+5,y+3,0xFFE8D9B2);}
+            case 4->{c.fill(x-17,y-10,x+18,y+11,0x336B82B9);c.fill(x-12,y-7,x+9,y+8,0x776A9CCB);c.fill(x+6,y-4,x+14,y+3,0xAA9EC8E0);drawLine(c,x-10,y+5,x+11,y-5,0xAA9BC9E4);}
+            default->{c.fill(x-13,y-1,x+14,y+2,0x9958E3E8);c.fill(x-1,y-13,x+2,y+14,0x9958E3E8);c.fill(x-6,y-6,x+7,y+7,0x4458E3E8);c.fill(x-3,y-3,x+4,y+4,0xFFFFE6A3);}
         }
-        if (index == 5) {
-            context.fill(x - 12, y - 1, x + 13, y + 2, 0x9958E3E8);
-            context.fill(x - 1, y - 12, x + 2, y + 13, 0x9958E3E8);
-            context.fill(x - 3, y - 3, x + 4, y + 4, 0xFFFFE6A3);
-            return;
-        }
-        int glow = index < 3 ? 0x335C9FE8 : 0x334D9BC4;
-        context.fill(x - 12, y - 7, x + 13, y + 8, glow);
-        context.fill(x - 8, y - 5, x + 9, y + 6, 0x554C82C5);
-        context.fill(x - 4, y - 3, x + 5, y + 4, 0xAA9CCBE8);
-        context.fill(x - 1, y - 1, x + 2, y + 2, 0xFFFFE6C0);
-        if (index >= 3) drawLine(context, x - 11, y + 3, x + 11, y - 3, 0x888BD8EA);
+        if(i>0&&i<5)c.fill(x-2,y-2,x+3,y+3,0xFFFFE6C0);
     }
 
     private static void drawConstellationLines(DrawContext context, int[] x, int[] y, boolean[] visible) {
