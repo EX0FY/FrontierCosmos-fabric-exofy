@@ -24,8 +24,10 @@ jobs:
           gradle-version: '8.6'
       - name: Build mod
         run: gradle build
+      - name: Read mod version
+        run: echo "MOD_VERSION=$(grep '^mod_version=' gradle.properties | cut -d'=' -f2)" >> $GITHUB_ENV
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
-          name: frontiercosmos-${{ github.sha }}
+          name: frontiercosmos-${{ env.MOD_VERSION }}
           path: build/libs/*.jar
