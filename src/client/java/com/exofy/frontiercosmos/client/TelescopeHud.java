@@ -243,7 +243,7 @@ public final class TelescopeHud {
         for (int i = 0; i < STAR_IDS.length; i++) {
             if (!starVisible[i]) continue;
             int x = starX[i], y = starY[i];
-            drawStar(context, x, y, i == selectedStar, BACKGROUND_BRIGHTNESS[i % BACKGROUND_STAR_COUNT]);
+            // Catalog stars are rendered in world space by CelestialSkyRenderer.
             double distance = Math.hypot(centerX - x, centerY - y);
             if (distance < nearest) {
                 nearest = distance;
@@ -262,7 +262,7 @@ public final class TelescopeHud {
                 if (point == null) continue;
                 int x = centerX + (int)(point[0] * width * 0.5);
                 int y = centerY - (int)(point[1] * height * 0.5);
-                drawPlanet(context, x, y, i);
+                // Planets are rendered in world space by CelestialSkyRenderer.
                 double distance = Math.hypot(centerX - x, centerY - y);
                 if (distance < nearest) {
                     nearest = distance;
@@ -281,7 +281,7 @@ public final class TelescopeHud {
             if (point == null) continue;
             int x = centerX + (int)(point[0] * width * 0.5);
             int y = centerY - (int)(point[1] * height * 0.5);
-            drawDeepSkyObject(context, x, y, i);
+            // Deep-sky objects are rendered in world space by CelestialSkyRenderer.
             double distance = Math.hypot(centerX - x, centerY - y);
             if (distance < nearest) {
                 nearest = distance;
