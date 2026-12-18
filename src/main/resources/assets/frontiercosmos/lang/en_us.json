@@ -32,5 +32,11 @@
   "screen.frontiercosmos.sky.completed": "Constellations: %s / %s",
   "screen.frontiercosmos.sky.night_survey": "Night observation",
   "screen.frontiercosmos.sky.selected": "Selected: %s",
-  "screen.frontiercosmos.sky.controls": "LMB — select and connect stars  •  Drag — move sky  •  RMB — study object  •  Wheel — zoom  •  SHIFT — exit"
+  "screen.frontiercosmos.sky.controls": "LMB — select and connect stars  •  Drag — move sky  •  RMB — study object  •  Wheel — zoom  •  SHIFT — exit",
+  "category.frontiercosmos.telescope": "Frontier Cosmos — Telescope",
+  "key.frontiercosmos.scan": "Scan celestial object",
+  "key.frontiercosmos.connect": "Connect stars",
+  "key.frontiercosmos.exit": "Exit telescope mode",
+  "key.frontiercosmos.zoom_in": "Zoom in",
+  "key.frontiercosmos.zoom_out": "Zoom out"
 }
