@@ -33,15 +33,17 @@ public final class TelescopeHud {
             "Арктур", "Капелла", "Альдебаран", "Процион", "Альтаир",
             "Денеб", "Спика", "Антарес", "Поллукс", "Регул"
     };
+    // Offsets from the direction in which the telescope was opened.
+    // Keeping the first targets inside the initial eyepiece field makes the sky populated immediately.
     private static final double[][] STAR_POSITIONS = {
-            {101.3,18.0},{37.9,89.2},{88.8,7.4},{279.2,38.8},{92.0,-8.2},
-            {213.9,19.2},{45.9,46.0},{69.0,16.5},{114.8,5.2},{297.7,8.9},
-            {310.4,45.3},{201.3,-11.2},{247.4,-26.4},{116.3,28.0},{152.1,12.0}
+            {-31.0, 10.0}, {-24.0, -3.0}, {-17.0, 13.0}, {-10.0, 2.0}, {-3.0, -9.0},
+            {4.0, 12.0}, {11.0, 4.0}, {18.0, -5.0}, {25.0, 9.0}, {32.0, -1.0},
+            {-27.0, -13.0}, {-12.0, -15.0}, {7.0, -13.0}, {22.0, 14.0}, {34.0, 13.0}
     };
     private static final String[] PLANET_IDS = {"mars","jupiter","saturn","venus","mercury","moon"};
     private static final String[] PLANET_NAMES = {"Марс","Юпитер","Сатурн","Венера","Меркурий","Луна"};
     private static final double[][] PLANET_POSITIONS = {
-            {154.0,35.0},{212.0,48.0},{286.0,22.0},{42.0,-18.0},{330.0,8.0},{18.0,35.0}
+            {-28.0, 7.0}, {-15.0, 13.0}, {2.0, 4.0}, {16.0, -7.0}, {28.0, 10.0}, {0.0, -13.0}
     };
     private static final String[] DEEP_SKY_IDS = {
             "halley", "orion_nebula", "crab_nebula", "andromeda", "whirlpool", "wandering_star"
@@ -219,8 +221,8 @@ public final class TelescopeHud {
         boolean[] starVisible = new boolean[STAR_IDS.length];
 
         for (int i = 0; i < STAR_IDS.length; i++) {
-            double azimuthOffset = (STAR_POSITIONS[i][0] % 130.0) - 65.0;
-            double elevationOffset = ((STAR_POSITIONS[i][1] + 30.0) % 70.0) - 35.0;
+            double azimuthOffset = STAR_POSITIONS[i][0];
+            double elevationOffset = STAR_POSITIONS[i][1];
             double[] point = project(baseYaw + azimuthOffset, baseElevation + elevationOffset,
                     viewYaw, viewElevation, horizontalFov, verticalFov);
             if (point == null) continue;
@@ -247,8 +249,8 @@ public final class TelescopeHud {
 
         if (telescopeTier >= 2) {
             for (int i = 0; i < PLANET_IDS.length; i++) {
-                double azimuthOffset = (PLANET_POSITIONS[i][0] % 130.0) - 65.0;
-                double elevationOffset = ((PLANET_POSITIONS[i][1] + 30.0) % 70.0) - 35.0;
+                double azimuthOffset = PLANET_POSITIONS[i][0];
+                double elevationOffset = PLANET_POSITIONS[i][1];
                 double[] point = project(baseYaw + azimuthOffset, baseElevation + elevationOffset,
                         viewYaw, viewElevation, horizontalFov, verticalFov);
                 if (point == null) continue;
