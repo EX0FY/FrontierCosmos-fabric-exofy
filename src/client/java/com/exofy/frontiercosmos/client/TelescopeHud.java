@@ -134,11 +134,9 @@ public final class TelescopeHud {
         telescopeTier = Math.max(1, Math.min(3, tier));
         telescopePos = pos.toImmutable();
         zoom = 1.0;
-        baseYaw = client.player.getYaw();
-        // A player normally right-clicks the telescope while looking down at its body.
-        // Set the viewing direction upward so the sky fills the eyepiece immediately.
-        baseElevation = Math.max(28.0, Math.min(42.0, -client.player.getPitch()));
-        client.player.setPitch((float) -baseElevation);
+        baseYaw = client.world == null ? 0.0 : client.world.getSkyAngle(1.0F) * 360.0;
+        // Targets are anchored to the world's celestial clock. Keep the camera under player control.
+        baseElevation = 35.0;
         focusedObject = -1;
         selectedStar = -1;
         activeConstellation = -1;
