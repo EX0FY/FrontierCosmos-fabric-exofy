@@ -470,7 +470,7 @@ public final class TelescopeHud {
                     double disk = Math.pow(nx / 1.0, 2) + Math.pow(ny / 0.48, 2);
                     double spiral = Math.sin(angle * 2.0 - Math.log(Math.max(0.12, radius)) * 5.0
                             + (i == 4 ? 1.7 : 0.0));
-                    double arm = Math.abs(spiral) < (i == 4 ? 0.28 : 0.34);
+                    boolean arm = Math.abs(spiral) < (i == 4 ? 0.28 : 0.34);
                     double core = Math.exp(-radius * radius * 18.0);
                     visible = disk < 1.0 && (arm || core > 0.25) && grain > 0.08;
                     if (visible) {
