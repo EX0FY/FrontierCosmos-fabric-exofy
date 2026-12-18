@@ -95,7 +95,7 @@ public final class TelescopeHud {
         scanKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.frontiercosmos.scan", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_R, CATEGORY));
         connectKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
-                "key.frontiercosmos.connect", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_F, CATEGORY));
+                "key.frontiercosmos.connect", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_G, CATEGORY));
         exitKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "key.frontiercosmos.exit", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_SHIFT, CATEGORY));
         zoomInKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
@@ -339,7 +339,7 @@ public final class TelescopeHud {
         String[] instructions = {
                 "Мышь — осмотреть небо",
                 "R — удерживать для сканирования",
-                "F — соединить выбранные звёзды",
+                "G — соединить выбранные звёзды",
                 "- / = — изменить увеличение",
                 "Левый Shift — выйти из режима"
         };
