@@ -146,6 +146,13 @@ public final class TelescopeHud {
             active = false;
             return;
         }
+        if (client.player.squaredDistanceTo(telescopePos.getX() + 0.5,
+                telescopePos.getY() + 0.5, telescopePos.getZ() + 0.5) > 64.0) {
+            active = false;
+            scanTarget = -1;
+            scanStartedAt = -1L;
+            return;
+        }
         if (client.currentScreen != null) return;
 
         if (exitKey.wasPressed()) {
