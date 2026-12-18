@@ -476,20 +476,59 @@ public final class TelescopeHud {
         context.fill(cx - 2, cy - 2, cx + 3, cy + 3, 0xFF83E6E8);
     }
 
+    /**
+     * Projects a point on the celestial dome into the player's actual view.
+     * Minecraft rotates its sky dome around the X axis with the celestial clock;
+     * applying that same rotation here keeps catalog targets attached to the sky
+     * instead of making them drift independently in screen-space yaw.
+     */
     private static double[] project(double targetYaw, double targetElevation,
                                     double viewYaw, double viewElevation,
                                     double horizontalFov, double verticalFov) {
         if (targetElevation < 0.0) return null;
-        double relativeYaw = normalizeAngle(targetYaw - viewYaw);
-        double relativeElevation = targetElevation - viewElevation;
-        if (Math.abs(relativeYaw) > horizontalFov * 0.5
-                || Math.abs(relativeElevation) > verticalFov * 0.5) return null;
+
+        double azimuth = Math.toRadians(normalizeAngle(targetYaw - baseYaw));
+        double elevation = Math.toRadians(targetElevation);
+        double skyAngle = Math.toRadians(baseYaw);
+
+        // Celestial direction before the vanilla sky-dome rotation.
+        double x = Math.sin(azimuth) * Math.cos(elevation);
+        double y = Math.sin(elevation);
+        double z = Math.cos(azimuth) * Math.cos(elevation);
+
+        // Match the X-axis rotation used by the vanilla celestial sky.
+        double cosSky = Math.cos(skyAngle);
+        double sinSky = Math.sin(skyAngle);
+        double skyY = y * cosSky - z * sinSky;
+        double skyZ = y * sinSky + z * cosSky;
+        y = skyY;
+        z = skyZ;
+
+        double yaw = Math.toRadians(viewYaw);
+        double pitch = Math.toRadians(viewElevation);
+        double sinYaw = Math.sin(yaw), cosYaw = Math.cos(yaw);
+        double sinPitch = Math.sin(pitch), cosPitch = Math.cos(pitch);
+
+        // Camera basis: forward follows Minecraft yaw/pitch, right is horizontal.
+        double forwardX = -sinYaw * cosPitch;
+        double forwardY = sinPitch;
+        double forwardZ = cosYaw * cosPitch;
+        double rightX = cosYaw, rightY = 0.0, rightZ = sinYaw;
+        double upX = sinYaw * sinPitch;
+        double upY = cosPitch;
+        double upZ = -cosYaw * sinPitch;
+
+        double depth = x * forwardX + y * forwardY + z * forwardZ;
+        if (depth <= 0.0001) return null;
+
+        double cameraX = (x * rightX + y * rightY + z * rightZ) / depth;
+        double cameraY = (x * upX + y * upY + z * upZ) / depth;
         double halfHorizontal = Math.tan(Math.toRadians(horizontalFov * 0.5));
         double halfVertical = Math.tan(Math.toRadians(verticalFov * 0.5));
-        double x = Math.tan(Math.toRadians(relativeYaw)) / Math.max(0.0001, halfHorizontal);
-        double y = Math.tan(Math.toRadians(relativeElevation)) / Math.max(0.0001, halfVertical);
-        if (Math.abs(x) > 1.0 || Math.abs(y) > 1.0) return null;
-        return new double[]{x, y};
+        double screenX = cameraX / Math.max(0.0001, halfHorizontal);
+        double screenY = cameraY / Math.max(0.0001, halfVertical);
+        if (Math.abs(screenX) > 1.0 || Math.abs(screenY) > 1.0) return null;
+        return new double[]{screenX, screenY};
     }
 
     private static double normalizeAngle(double angle) {
