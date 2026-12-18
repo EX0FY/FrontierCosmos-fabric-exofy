@@ -12,7 +12,9 @@ public final class FrontierCosmosClient implements ClientModInitializer {
         CelestialSkyRenderer.initialize();
         ClientPlayNetworking.registerGlobalReceiver(ModNetworking.RESEARCH_STATE,(client,handler,buf,responseSender)->{
             Map<String,Integer> progress=readProgress(buf);
-            client.execute(()->TelescopeHud.replaceResearchProgress(progress));
+            int experience=buf.readVarInt();
+            int level=buf.readVarInt();
+            client.execute(()->TelescopeHud.replaceResearchProgress(progress, experience, level));
         });
         ClientPlayNetworking.registerGlobalReceiver(ModNetworking.OPEN_JOURNAL,(client,handler,buf,responseSender)->{
             Map<String,Integer> progress=readProgress(buf);
