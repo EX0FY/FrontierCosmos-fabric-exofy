@@ -137,7 +137,7 @@ public final class CelestialSkyRenderer {
         }
     }
 
-    private static Vector3f direction(double azimuthDegrees, double elevationDegrees, float skyAngle) {
+    static Vector3f direction(double azimuthDegrees, double elevationDegrees, float skyAngle) {
         double azimuth = Math.toRadians(azimuthDegrees);
         double elevation = Math.toRadians(elevationDegrees);
         float x = (float) (Math.sin(azimuth) * Math.cos(elevation));
