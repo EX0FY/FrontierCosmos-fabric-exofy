@@ -52,7 +52,7 @@ public final class TelescopeHud {
     private static final String[] PLANET_IDS = {"mars","jupiter","saturn","venus","mercury","moon"};
     private static final String[] PLANET_NAMES = {"Марс","Юпитер","Сатурн","Венера","Меркурий","Луна"};
     private static final double[][] PLANET_POSITIONS = {
-            {-28.0, 7.0}, {-15.0, 13.0}, {2.0, 4.0}, {16.0, -7.0}, {28.0, 10.0}, {0.0, -13.0}
+            {-150.0, 35.0}, {-75.0, 20.0}, {0.0, 55.0}, {85.0, 30.0}, {160.0, 15.0}, {180.0, 35.0}
     };
     private static final String[] DEEP_SKY_IDS = {
             "halley", "orion_nebula", "crab_nebula", "andromeda", "whirlpool", "wandering_star"
@@ -63,8 +63,8 @@ public final class TelescopeHud {
     };
     private static final int[] DEEP_SKY_TIERS = {2, 3, 3, 3, 3, 3};
     private static final double[][] DEEP_SKY_POSITIONS = {
-            {-34.0, 7.0}, {-17.0, 16.0}, {2.0, 4.0},
-            {23.0, 12.0}, {42.0, 25.0}, {8.0, 30.0}
+            {-170.0, 15.0}, {-110.0, 35.0}, {-45.0, 25.0},
+            {30.0, 55.0}, {100.0, 20.0}, {160.0, 45.0}
     };
     private static final int[][][] CONSTELLATION_EDGES = {
             // Orion: shoulders, belt and feet.
@@ -549,6 +549,9 @@ public final class TelescopeHud {
             context.fill(x[i] - radius, y[i] + radius, x[i] + radius + 1, y[i] + radius + 1, color);
             context.fill(x[i] - radius, y[i] - radius, x[i] - radius + 1, y[i] + radius + 1, color);
             context.fill(x[i] + radius, y[i] - radius, x[i] + radius + 1, y[i] + radius + 1, color);
+            if (selectedStar >= 0 && candidate) {
+                drawLine(context, x[selectedStar], y[selectedStar], x[i], y[i], 0x6673DDEB);
+            }
             if (i == selectedStar || (selectedStar >= 0 && candidate)) {
                 context.drawTextWithShadow(MinecraftClient.getInstance().textRenderer,
                         Text.literal(STAR_NAMES[i]), x[i] + 8, y[i] - 5, i == selectedStar ? 0xFFFFD36E : 0xFF9CEBF2);
