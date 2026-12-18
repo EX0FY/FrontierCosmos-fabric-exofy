@@ -77,6 +77,8 @@ public final class TelescopeHud {
     private static final Map<String, Integer> RESEARCH_PROGRESS = new HashMap<>();
     private static final Set<String> CONNECTED_EDGES = new HashSet<>();
     private static final Set<String> COMPLETED_CONSTELLATIONS = new HashSet<>();
+    private static int researchExperience;
+    private static int researchLevel = 1;
 
     private static KeyBinding scanKey;
     private static KeyBinding connectKey;
@@ -147,9 +149,11 @@ public final class TelescopeHud {
         COMPLETED_CONSTELLATIONS.clear();
     }
 
-    public static void replaceResearchProgress(Map<String, Integer> progress) {
+    public static void replaceResearchProgress(Map<String, Integer> progress, int experience, int level) {
         RESEARCH_PROGRESS.clear();
         progress.forEach((id, value) -> RESEARCH_PROGRESS.put(id, Math.max(0, Math.min(100, value))));
+        researchExperience = Math.max(0, experience);
+        researchLevel = Math.max(1, level);
     }
 
     private static void tick(MinecraftClient client) {
@@ -526,7 +530,7 @@ public final class TelescopeHud {
         context.fill(left + 1, top + 1, left + panelWidth - 1, top + 3, 0xFFFFC96B);
         context.drawTextWithShadow(client.textRenderer, Text.literal("FRONTIER COSMOS"),
                 left + 11, top + 10, 0xFFFFD98A);
-        context.drawTextWithShadow(client.textRenderer, Text.literal("ОБСЕРВАТОРИЯ  •  УРОВЕНЬ " + telescopeTier),
+        context.drawTextWithShadow(client.textRenderer, Text.literal("ТЕЛЕСКОП " + telescopeTier + "/3  •  АСТРОНОМ " + researchLevel),
                 left + 11, top + 27, 0xFF9BC9E8);
         context.fill(left + 11, top + 44, left + panelWidth - 11, top + 45, 0xFF34445C);
 
@@ -545,6 +549,9 @@ public final class TelescopeHud {
                 : client.world.isRaining() ? "Облачность / дождь" : "Ясное небо";
         int phaseColor = client.world.isThundering() ? 0xFFFF7777
                 : client.world.isRaining() ? 0xFFFFD27A : 0xFF83D6B0;
+        context.drawTextWithShadow(client.textRenderer,
+                Text.literal("ОПЫТ АСТРОНОМА  " + researchExperience + " XP"),
+                left + 11, top + 132, 0xFFB8D7F2);
         context.drawTextWithShadow(client.textRenderer, Text.literal("УСЛОВИЯ"),
                 left + 11, top + 102, 0xFF91A9C6);
         context.drawTextWithShadow(client.textRenderer, Text.literal(phase),
@@ -553,7 +560,7 @@ public final class TelescopeHud {
         context.fill(left + 11, top + 139, left + panelWidth - 11, top + 140, 0xFF34445C);
         String[] instructions = {"R  — удерживать: сканировать", "G  — соединить звёзды",
                 "- / =  — изменить масштаб", "SHIFT  — выйти"};
-        int lineY = top + 151;
+        int lineY = top + 164;
         for (String line : instructions) {
             context.drawTextWithShadow(client.textRenderer, Text.literal(line),
                     left + 11, lineY, 0xFFB7C5DB);
