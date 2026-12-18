@@ -1,6 +1,7 @@
 package com.exofy.frontiercosmos.client;
 
 import com.exofy.frontiercosmos.ModNetworking;
+import com.exofy.frontiercosmos.ModItems;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
@@ -177,7 +178,6 @@ public final class TelescopeScreen extends Screen {
 
         drawInterface(context, mouseX, mouseY, centerX, centerY);
         updateScan();
-        if (scanStartedAt >= 0L && hoveredObject >= 0) drawScanRing(context, hoveredX, hoveredY, scanProgress());
         super.render(context, mouseX, mouseY, delta);
     }
 
@@ -230,7 +230,13 @@ public final class TelescopeScreen extends Screen {
             lineY += 21;
         }
         context.fill(left + 18, top + panelHeight - 42, left + panelWidth - 18, top + panelHeight - 41, 0xFF35405F);
-        context.drawTextWithShadow(textRenderer, Text.literal("✦  Звёздная пыль: 0"),
+        int stardustCount = 0;
+        if (client != null && client.player != null) {
+            for (net.minecraft.item.ItemStack stack : client.player.getInventory().main) {
+                if (stack.isOf(ModItems.STARDUST)) stardustCount += stack.getCount();
+            }
+        }
+        context.drawTextWithShadow(textRenderer, Text.literal("✦  Звёздная пыль: " + stardustCount),
                 left + 18, top + panelHeight - 27, 0xFFFFD36E);
 
         int right = width - margin;
