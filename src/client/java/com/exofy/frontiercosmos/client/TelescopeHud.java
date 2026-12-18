@@ -13,6 +13,8 @@ import net.minecraft.client.util.InputUtil;
 import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 import org.lwjgl.glfw.GLFW;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -99,6 +101,7 @@ public final class TelescopeHud {
     private static BlockPos telescopePos = BlockPos.ORIGIN;
     private static double zoom = 1.0;
     private static double baseYaw;
+    private static final Quaternionf viewRotation = new Quaternionf();
     private static long lastZoomChangeTick = Long.MIN_VALUE;
     private static int focusedObject = -1;
     private static int focusedX;
@@ -236,8 +239,9 @@ public final class TelescopeHud {
         int centerX = width / 2;
         int centerY = height / 2;
 
-        double viewYaw = client.player.getYaw();
-        double viewElevation = -client.player.getPitch();
+        // Use the interpolated render camera, exactly as CelestialSkyRenderer does.
+        // Player yaw/pitch can differ from the actual camera during interpolation.
+        viewRotation.set(client.gameRenderer.getCamera().getRotation());
         double verticalFov = Math.max(25.0, client.options.getFov().getValue()) / zoom;
         double horizontalFov = Math.toDegrees(2.0 * Math.atan(
                 Math.tan(Math.toRadians(verticalFov * 0.5)) * (double) width / Math.max(1, height)));
@@ -252,8 +256,7 @@ public final class TelescopeHud {
         for (int i = 0; i < STAR_IDS.length; i++) {
             double azimuthOffset = STAR_POSITIONS[i][0];
             double elevationOffset = STAR_POSITIONS[i][1];
-            double[] point = project(baseYaw + azimuthOffset, elevationOffset,
-                    viewYaw, viewElevation, horizontalFov, verticalFov);
+            double[] point = project(baseYaw + azimuthOffset, elevationOffset, horizontalFov, verticalFov);
             if (point == null) continue;
             starX[i] = centerX + (int)(point[0] * width * 0.5);
             starY[i] = centerY - (int)(point[1] * height * 0.5);
@@ -281,8 +284,7 @@ public final class TelescopeHud {
             for (int i = 0; i < PLANET_IDS.length; i++) {
                 double azimuthOffset = PLANET_POSITIONS[i][0];
                 double elevationOffset = PLANET_POSITIONS[i][1];
-                double[] point = project(baseYaw + azimuthOffset, elevationOffset,
-                        viewYaw, viewElevation, horizontalFov, verticalFov);
+                double[] point = project(baseYaw + azimuthOffset, elevationOffset, horizontalFov, verticalFov);
                 if (point == null) continue;
                 int x = centerX + (int)(point[0] * width * 0.5);
                 int y = centerY - (int)(point[1] * height * 0.5);
@@ -300,8 +302,7 @@ public final class TelescopeHud {
         for (int i = 0; i < DEEP_SKY_IDS.length; i++) {
             if (telescopeTier < DEEP_SKY_TIERS[i]) continue;
             double[] point = project(baseYaw + DEEP_SKY_POSITIONS[i][0],
-                    DEEP_SKY_POSITIONS[i][1], viewYaw, viewElevation,
-                    horizontalFov, verticalFov);
+                    DEEP_SKY_POSITIONS[i][1], horizontalFov, verticalFov);
             if (point == null) continue;
             int x = centerX + (int)(point[0] * width * 0.5);
             int y = centerY - (int)(point[1] * height * 0.5);
@@ -323,12 +324,10 @@ public final class TelescopeHud {
     }
 
     private static void drawBackgroundStars(DrawContext context, int width, int height,
-                                            double viewYaw, double viewElevation,
                                             double horizontalFov, double verticalFov) {
         for (int i = 0; i < BACKGROUND_STAR_COUNT; i++) {
             double[] point = project(baseYaw + BACKGROUND_AZIMUTH[i],
-                    BACKGROUND_ELEVATION[i], viewYaw, viewElevation,
-                    horizontalFov, verticalFov);
+                    BACKGROUND_ELEVATION[i], horizontalFov, verticalFov);
             if (point == null) continue;
             int x = width / 2 + (int)(point[0] * width * 0.5);
             int y = height / 2 - (int)(point[1] * height * 0.5);
@@ -706,46 +705,24 @@ public final class TelescopeHud {
      * instead of making them drift independently in screen-space yaw.
      */
     private static double[] project(double targetYaw, double targetElevation,
-                                    double viewYaw, double viewElevation,
                                     double horizontalFov, double verticalFov) {
-        // Negative elevation is valid for the vanilla moon: the sky-dome rotation
-        // moves it above the horizon at night, exactly as Minecraft renders it.
-        double azimuth = Math.toRadians(normalizeAngle(targetYaw - baseYaw));
-        double elevation = Math.toRadians(targetElevation);
-        double skyAngle = Math.toRadians(baseYaw);
+        // Reuse the exact world-space direction used by the sky renderer.
+        double azimuth = normalizeAngle(targetYaw - baseYaw);
+        Vector3f direction = CelestialSkyRenderer.direction(
+                azimuth, targetElevation, (float) Math.toRadians(baseYaw));
 
-        // Celestial direction before the vanilla sky-dome rotation.
-        double x = Math.sin(azimuth) * Math.cos(elevation);
-        double y = Math.sin(elevation);
-        double z = Math.cos(azimuth) * Math.cos(elevation);
+        // Project against the actual interpolated camera basis. This is the same
+        // basis CelestialSkyRenderer uses to orient its billboards, avoiding a
+        // yaw/pitch convention mismatch between the world and telescope HUD.
+        Vector3f right = new Vector3f(1.0f, 0.0f, 0.0f).rotate(viewRotation);
+        Vector3f up = new Vector3f(0.0f, 1.0f, 0.0f).rotate(viewRotation);
+        Vector3f forward = new Vector3f(0.0f, 0.0f, 1.0f).rotate(viewRotation);
 
-        // Match the X-axis rotation used by the vanilla celestial sky.
-        double cosSky = Math.cos(skyAngle);
-        double sinSky = Math.sin(skyAngle);
-        double skyY = y * cosSky - z * sinSky;
-        double skyZ = y * sinSky + z * cosSky;
-        y = skyY;
-        z = skyZ;
-
-        double yaw = Math.toRadians(viewYaw);
-        double pitch = Math.toRadians(viewElevation);
-        double sinYaw = Math.sin(yaw), cosYaw = Math.cos(yaw);
-        double sinPitch = Math.sin(pitch), cosPitch = Math.cos(pitch);
-
-        // Camera basis: forward follows Minecraft yaw/pitch, right is horizontal.
-        double forwardX = -sinYaw * cosPitch;
-        double forwardY = sinPitch;
-        double forwardZ = cosYaw * cosPitch;
-        double rightX = cosYaw, rightY = 0.0, rightZ = sinYaw;
-        double upX = sinYaw * sinPitch;
-        double upY = cosPitch;
-        double upZ = -cosYaw * sinPitch;
-
-        double depth = x * forwardX + y * forwardY + z * forwardZ;
+        double depth = direction.dot(forward);
         if (depth <= 0.0001) return null;
 
-        double cameraX = (x * rightX + y * rightY + z * rightZ) / depth;
-        double cameraY = (x * upX + y * upY + z * upZ) / depth;
+        double cameraX = direction.dot(right) / depth;
+        double cameraY = direction.dot(up) / depth;
         double halfHorizontal = Math.tan(Math.toRadians(horizontalFov * 0.5));
         double halfVertical = Math.tan(Math.toRadians(verticalFov * 0.5));
         double screenX = cameraX / Math.max(0.0001, halfHorizontal);
