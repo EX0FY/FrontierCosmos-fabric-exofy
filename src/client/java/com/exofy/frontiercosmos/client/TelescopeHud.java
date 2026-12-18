@@ -26,19 +26,28 @@ public final class TelescopeHud {
     private static final String[] STAR_IDS = {
             "sirius", "polaris", "betelgeuse", "vega", "rigel",
             "arcturus", "capella", "aldebaran", "procyon", "altair",
-            "deneb", "spica", "antares", "pollux", "regulus"
+            "deneb", "spica", "antares", "pollux", "regulus",
+            "bellatrix", "saiph", "alnitak", "alnilam", "mintaka",
+            "dubhe", "merak", "phecda", "megrez", "alioth", "mizar", "alkaid",
+            "schedar", "caph", "gamma_cassiopeiae", "ruchbah", "segin"
     };
     private static final String[] STAR_NAMES = {
-            "Сириус", "Полярная", "Бетельгейзе", "Вега", "Ригель",
+            "Сириус", "Полярная звезда", "Бетельгейзе", "Вега", "Ригель",
             "Арктур", "Капелла", "Альдебаран", "Процион", "Альтаир",
-            "Денеб", "Спика", "Антарес", "Поллукс", "Регул"
+            "Денеб", "Спика", "Антарес", "Поллукс", "Регул",
+            "Беллатрикс", "Саиф", "Альнитак", "Альнилам", "Минтака",
+            "Дубхе", "Мерак", "Фекда", "Мегрец", "Алиот", "Мицар", "Алькаид",
+            "Шедар", "Каф", "Гамма Кассиопеи", "Рухба", "Сегин"
     };
-    // Offsets from the direction in which the telescope was opened.
-    // Keeping the first targets inside the initial eyepiece field makes the sky populated immediately.
+    // Fixed celestial coordinates shared with CelestialSkyRenderer (azimuth, elevation).
+    // Targets are distributed around the full celestial sphere, not one small patch.
     private static final double[][] STAR_POSITIONS = {
-            {-31.0, 10.0}, {-24.0, -3.0}, {-17.0, 13.0}, {-10.0, 2.0}, {-3.0, -9.0},
-            {4.0, 12.0}, {11.0, 4.0}, {18.0, -5.0}, {25.0, 9.0}, {32.0, -1.0},
-            {-27.0, -13.0}, {-12.0, -15.0}, {7.0, -13.0}, {22.0, 14.0}, {34.0, 13.0}
+            {-70.0,24.0},{5.0,82.0},{45.0,28.0},{145.0,62.0},{50.0,5.0},
+            {25.0,45.0},{-25.0,55.0},{60.0,25.0},{-55.0,15.0},{160.0,28.0},
+            {135.0,50.0},{30.0,8.0},{95.0,12.0},{-35.0,28.0},{15.0,35.0},
+            {53.0,30.0},{47.0,4.0},{50.0,16.0},{51.0,19.0},{52.0,22.0},
+            {-135.0,65.0},{-130.0,55.0},{-123.0,50.0},{-128.0,62.0},{-143.0,64.0},{-153.0,62.0},{-165.0,66.0},
+            {110.0,45.0},{120.0,50.0},{125.0,55.0},{130.0,48.0},{135.0,54.0}
     };
     private static final String[] PLANET_IDS = {"mars","jupiter","saturn","venus","mercury","moon"};
     private static final String[] PLANET_NAMES = {"Марс","Юпитер","Сатурн","Венера","Меркурий","Луна"};
@@ -57,19 +66,16 @@ public final class TelescopeHud {
             {-34.0, 7.0}, {-17.0, 16.0}, {2.0, 4.0},
             {23.0, 12.0}, {42.0, 25.0}, {8.0, 30.0}
     };
-    private static final int[][] CONSTELLATIONS = {
-            {0,2,4,8}, {6,12,5,10}, {1,9,13,7}, {1,11,6},
-            {3,10,14,5}, {3,9,2}, {12,7,5,0}, {14,8,6,2},
-            {13,4,11}, {7,0,9,12}
+    private static final int[][][] CONSTELLATION_EDGES = {
+            // Orion: shoulders, belt and feet.
+            {{2,15},{2,17},{15,19},{17,18},{18,19},{17,16},{19,4}},
+            // Big Dipper asterism, part of Ursa Major.
+            {{20,21},{21,22},{22,23},{23,24},{24,25},{25,26}},
+            // Cassiopeia's recognizable W.
+            {{28,27},{27,29},{29,30},{30,31}}
     };
-    private static final String[] CONSTELLATION_IDS = {
-            "orion","ursa_major","cassiopeia","ursa_minor","cygnus",
-            "lyra","scorpius","leo","gemini","taurus"
-    };
-    private static final String[] CONSTELLATION_NAMES = {
-            "Орион","Большая Медведица","Кассиопея","Малая Медведица","Лебедь",
-            "Лира","Скорпион","Лев","Близнецы","Телец"
-    };
+    private static final String[] CONSTELLATION_IDS = {"orion","ursa_major","cassiopeia"};
+    private static final String[] CONSTELLATION_NAMES = {"Орион","Большая Медведица","Кассиопея"};
 
     private static final double[] BACKGROUND_AZIMUTH = new double[BACKGROUND_STAR_COUNT];
     private static final double[] BACKGROUND_ELEVATION = new double[BACKGROUND_STAR_COUNT];
@@ -92,7 +98,7 @@ public final class TelescopeHud {
     private static BlockPos telescopePos = BlockPos.ORIGIN;
     private static double zoom = 1.0;
     private static double baseYaw;
-    private static double baseElevation = 35.0;
+    private static long lastZoomChangeTick = Long.MIN_VALUE;
     private static int focusedObject = -1;
     private static int focusedX;
     private static int focusedY;
@@ -138,7 +144,7 @@ public final class TelescopeHud {
         zoom = 1.0;
         baseYaw = client.world == null ? 0.0 : client.world.getSkyAngle(1.0F) * 360.0;
         // Targets are anchored to the world's celestial clock. Keep the camera under player control.
-        baseElevation = 35.0;
+        lastZoomChangeTick = Long.MIN_VALUE;
         focusedObject = -1;
         selectedStar = -1;
         activeConstellation = -1;
@@ -183,8 +189,19 @@ public final class TelescopeHud {
             scanSent = false;
             return;
         }
-        if (zoomInKey.wasPressed()) zoom = Math.max(1.0, Math.min(maxZoom(), zoom + 0.5));
-        if (zoomOutKey.wasPressed()) zoom = Math.max(1.0, zoom - 0.5);
+        boolean zoomIn = zoomInKey.wasPressed()
+                || InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_EQUAL)
+                || InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_KP_ADD)
+                || InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_PAGE_UP);
+        boolean zoomOut = zoomOutKey.wasPressed()
+                || InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_MINUS)
+                || InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_KP_SUBTRACT)
+                || InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_PAGE_DOWN);
+        long now = client.world.getTime();
+        if ((zoomIn || zoomOut) && now - lastZoomChangeTick >= 3L) {
+            zoom = Math.max(1.0, Math.min(maxZoom(), zoom + (zoomIn ? 0.5 : -0.5)));
+            lastZoomChangeTick = now;
+        }
 
         if (connectKey.wasPressed() && focusedObject >= 0 && focusedObject < STAR_IDS.length) {
             connectStar(focusedObject);
@@ -220,8 +237,9 @@ public final class TelescopeHud {
 
         double viewYaw = client.player.getYaw();
         double viewElevation = -client.player.getPitch();
-        double horizontalFov = Math.max(25.0, client.options.getFov().getValue()) / zoom;
-        double verticalFov = horizontalFov * (double) height / Math.max(1, width);
+        double verticalFov = Math.max(25.0, client.options.getFov().getValue()) / zoom;
+        double horizontalFov = Math.toDegrees(2.0 * Math.atan(
+                Math.tan(Math.toRadians(verticalFov * 0.5)) * (double) width / Math.max(1, height)));
 
         // Follow the world's celestial clock. The vanilla sky remains visible behind
         // this HUD, and all catalog targets rotate with the same day/night cycle.
@@ -233,7 +251,7 @@ public final class TelescopeHud {
         for (int i = 0; i < STAR_IDS.length; i++) {
             double azimuthOffset = STAR_POSITIONS[i][0];
             double elevationOffset = STAR_POSITIONS[i][1];
-            double[] point = project(baseYaw + azimuthOffset, baseElevation + elevationOffset,
+            double[] point = project(baseYaw + azimuthOffset, elevationOffset,
                     viewYaw, viewElevation, horizontalFov, verticalFov);
             if (point == null) continue;
             starX[i] = centerX + (int)(point[0] * width * 0.5);
@@ -242,8 +260,9 @@ public final class TelescopeHud {
         }
 
         drawConstellationLines(context, starX, starY, starVisible);
+        drawConstellationHints(context, starX, starY, starVisible);
         focusedObject = -1;
-        double nearest = 27.0;
+        double nearest = Math.max(34.0, 42.0 / Math.sqrt(zoom));
         for (int i = 0; i < STAR_IDS.length; i++) {
             if (!starVisible[i]) continue;
             int x = starX[i], y = starY[i];
@@ -261,7 +280,7 @@ public final class TelescopeHud {
             for (int i = 0; i < PLANET_IDS.length; i++) {
                 double azimuthOffset = PLANET_POSITIONS[i][0];
                 double elevationOffset = PLANET_POSITIONS[i][1];
-                double[] point = project(baseYaw + azimuthOffset, baseElevation + elevationOffset,
+                double[] point = project(baseYaw + azimuthOffset, elevationOffset,
                         viewYaw, viewElevation, horizontalFov, verticalFov);
                 if (point == null) continue;
                 int x = centerX + (int)(point[0] * width * 0.5);
@@ -280,7 +299,7 @@ public final class TelescopeHud {
         for (int i = 0; i < DEEP_SKY_IDS.length; i++) {
             if (telescopeTier < DEEP_SKY_TIERS[i]) continue;
             double[] point = project(baseYaw + DEEP_SKY_POSITIONS[i][0],
-                    baseElevation + DEEP_SKY_POSITIONS[i][1], viewYaw, viewElevation,
+                    DEEP_SKY_POSITIONS[i][1], viewYaw, viewElevation,
                     horizontalFov, verticalFov);
             if (point == null) continue;
             int x = centerX + (int)(point[0] * width * 0.5);
@@ -307,7 +326,7 @@ public final class TelescopeHud {
                                             double horizontalFov, double verticalFov) {
         for (int i = 0; i < BACKGROUND_STAR_COUNT; i++) {
             double[] point = project(baseYaw + BACKGROUND_AZIMUTH[i],
-                    baseElevation + BACKGROUND_ELEVATION[i], viewYaw, viewElevation,
+                    BACKGROUND_ELEVATION[i], viewYaw, viewElevation,
                     horizontalFov, verticalFov);
             if (point == null) continue;
             int x = width / 2 + (int)(point[0] * width * 0.5);
@@ -508,15 +527,44 @@ public final class TelescopeHud {
     }
 
     private static void drawConstellationLines(DrawContext context, int[] x, int[] y, boolean[] visible) {
-        for (int c = 0; c < CONSTELLATIONS.length; c++) {
-            int[] nodes = CONSTELLATIONS[c];
-            for (int i = 0; i < nodes.length - 1; i++) {
-                int a = nodes[i], b = nodes[i + 1];
+        for (int c = 0; c < CONSTELLATION_EDGES.length; c++) {
+            for (int[] edge : CONSTELLATION_EDGES[c]) {
+                int a = edge[0], b = edge[1];
                 if (visible[a] && visible[b] && CONNECTED_EDGES.contains(edgeKey(a, b))) {
                     drawLine(context, x[a], y[a], x[b], y[b], 0xFF8DD9E8);
                 }
             }
         }
+    }
+
+    private static void drawConstellationHints(DrawContext context, int[] x, int[] y, boolean[] visible) {
+        for (int i = 0; i < STAR_IDS.length; i++) {
+            if (!visible[i]) continue;
+            boolean candidate = selectedStar < 0;
+            if (selectedStar >= 0) candidate = isConnectable(selectedStar, i);
+            int color = i == selectedStar ? 0xFFFFD36E
+                    : candidate ? 0xFF73DDEB : 0x665B7188;
+            int radius = (i == selectedStar || candidate) ? 5 : 2;
+            context.fill(x[i] - radius, y[i] - radius, x[i] + radius + 1, y[i] - radius + 1, color);
+            context.fill(x[i] - radius, y[i] + radius, x[i] + radius + 1, y[i] + radius + 1, color);
+            context.fill(x[i] - radius, y[i] - radius, x[i] - radius + 1, y[i] + radius + 1, color);
+            context.fill(x[i] + radius, y[i] - radius, x[i] + radius + 1, y[i] + radius + 1, color);
+            if (i == selectedStar || (selectedStar >= 0 && candidate)) {
+                context.drawTextWithShadow(MinecraftClient.getInstance().textRenderer,
+                        Text.literal(STAR_NAMES[i]), x[i] + 8, y[i] - 5, i == selectedStar ? 0xFFFFD36E : 0xFF9CEBF2);
+            }
+        }
+    }
+
+    private static boolean isConnectable(int first, int second) {
+        if (first == second) return false;
+        for (int[][] constellation : CONSTELLATION_EDGES) {
+            for (int[] edge : constellation) {
+                if ((edge[0] == first && edge[1] == second)
+                        || (edge[0] == second && edge[1] == first)) return true;
+            }
+        }
+        return false;
     }
 
     private static void drawPanels(DrawContext context, MinecraftClient client, int width, int height,
@@ -558,8 +606,8 @@ public final class TelescopeHud {
                 left + 11, top + 117, phaseColor);
 
         context.fill(left + 11, top + 139, left + panelWidth - 11, top + 140, 0xFF34445C);
-        String[] instructions = {"R  — удерживать: сканировать", "G  — соединить звёзды",
-                "- / =  — изменить масштаб", "SHIFT  — выйти"};
+        String[] instructions = {"R  — удерживать: сканировать", "G  — выбрать / соединить",
+                "+ / - или PgUp/PgDn — зум", "SHIFT  — выйти"};
         int lineY = top + 164;
         for (String line : instructions) {
             context.drawTextWithShadow(client.textRenderer, Text.literal(line),
@@ -737,8 +785,11 @@ public final class TelescopeHud {
     }
 
     private static void connectStar(int star) {
+        MinecraftClient client = MinecraftClient.getInstance();
         if (selectedStar < 0) {
             selectedStar = star;
+            if (client.player != null) client.player.sendMessage(Text.literal(
+                    "§bВыбрана звезда: §f" + STAR_NAMES[star] + " §7— наведитесь на подсвеченную соседнюю звезду и нажмите G."), true);
             return;
         }
         if (selectedStar == star) {
@@ -746,28 +797,19 @@ public final class TelescopeHud {
             return;
         }
         int first = selectedStar;
-        boolean connected = false;
-        for (int c = 0; c < CONSTELLATIONS.length; c++) {
-            int[] nodes = CONSTELLATIONS[c];
-            for (int i = 0; i < nodes.length - 1; i++) {
-                if ((nodes[i] == first && nodes[i + 1] == star)
-                        || (nodes[i] == star && nodes[i + 1] == first)) {
-                    CONNECTED_EDGES.add(edgeKey(first, star));
-                    activeConstellation = c;
-                    connected = true;
-                    break;
-                }
-            }
-            if (connected) break;
+        if (!isConnectable(first, star)) {
+            if (client.player != null) client.player.sendMessage(Text.literal(
+                    "§cЭти звёзды не соединяются в текущей схеме созвездия."), true);
+            return;
         }
-        if (connected) {
-            for (int c = 0; c < CONSTELLATIONS.length; c++) {
-                if (connectedCount(c) == CONSTELLATIONS[c].length - 1
-                        && COMPLETED_CONSTELLATIONS.add(CONSTELLATION_IDS[c])) {
-                    ClientPlayNetworking.send(ModNetworking.RESEARCH_OBJECT,
-                            ModNetworking.createResearchPayload(CONSTELLATION_IDS[c], telescopePos));
-                    activeConstellation = c;
-                }
+        CONNECTED_EDGES.add(edgeKey(first, star));
+        for (int c = 0; c < CONSTELLATION_EDGES.length; c++) {
+            if (connectedCount(c) == CONSTELLATION_EDGES[c].length
+                    && COMPLETED_CONSTELLATIONS.add(CONSTELLATION_IDS[c])) {
+                ClientPlayNetworking.send(ModNetworking.RESEARCH_OBJECT,
+                        ModNetworking.createResearchPayload(CONSTELLATION_IDS[c], telescopePos));
+                if (client.player != null) client.player.sendMessage(Text.literal(
+                        "§6Созвездие открыто: §f" + CONSTELLATION_NAMES[c]), false);
             }
         }
         selectedStar = star;
@@ -775,9 +817,8 @@ public final class TelescopeHud {
 
     private static int connectedCount(int constellation) {
         int count = 0;
-        int[] nodes = CONSTELLATIONS[constellation];
-        for (int i = 0; i < nodes.length - 1; i++) {
-            if (CONNECTED_EDGES.contains(edgeKey(nodes[i], nodes[i + 1]))) count++;
+        for (int[] edge : CONSTELLATION_EDGES[constellation]) {
+            if (CONNECTED_EDGES.contains(edgeKey(edge[0], edge[1]))) count++;
         }
         return count;
     }
