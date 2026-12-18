@@ -55,7 +55,7 @@ public final class TelescopeHud {
     private static final String[] PLANET_NAMES = {"Марс","Юпитер","Сатурн","Венера","Меркурий","Луна"};
     private static final double[][] PLANET_POSITIONS = {
             {-150.0, 35.0}, {-75.0, 20.0}, {0.0, 55.0}, {85.0, 30.0}, {160.0, 15.0},
-            {0.0, -90.0} // Vanilla moon: the opposite pole of the sky dome, rotated by Minecraft's sky angle.
+            {0.0, 28.0} // Observation marker; Minecraft's own moon remains rendered normally.
     };
     private static final String[] DEEP_SKY_IDS = {
             "halley", "orion_nebula", "crab_nebula", "andromeda", "whirlpool", "wandering_star"
@@ -700,16 +700,14 @@ public final class TelescopeHud {
 
     /**
      * Projects a point on the celestial dome into the player's actual view.
-     * Minecraft rotates its sky dome around the X axis with the celestial clock;
-     * applying that same rotation here keeps catalog targets attached to the sky
-     * instead of making them drift independently in screen-space yaw.
+     * Projects the same fixed world-space sky direction used by the world renderer.
+     * Catalog coordinates are not rotated through the horizon by the day/night clock.
      */
     private static double[] project(double targetYaw, double targetElevation,
                                     double horizontalFov, double verticalFov) {
         // Reuse the exact world-space direction used by the sky renderer.
         double azimuth = normalizeAngle(targetYaw - baseYaw);
-        Vector3f direction = CelestialSkyRenderer.direction(
-                azimuth, targetElevation, (float) Math.toRadians(baseYaw));
+        Vector3f direction = CelestialSkyRenderer.direction(azimuth, targetElevation);
 
         // Project against the actual interpolated camera basis. This is the same
         // basis CelestialSkyRenderer uses to orient its billboards, avoiding a
