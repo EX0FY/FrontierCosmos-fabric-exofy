@@ -30,11 +30,11 @@ public final class CelestialSkyRenderer {
             {110.0,45.0},{120.0,50.0},{125.0,55.0},{130.0,48.0},{135.0,54.0}
     };
     private static final double[][] PLANET_POSITIONS = {
-            {-28.0, 7.0}, {-15.0, 13.0}, {2.0, 4.0}, {16.0, -7.0}, {28.0, 10.0}
+            {-150.0, 35.0}, {-75.0, 20.0}, {0.0, 55.0}, {85.0, 30.0}, {160.0, 15.0}
     };
     private static final double[][] DEEP_SKY_POSITIONS = {
-            {-34.0, 7.0}, {-17.0, 16.0}, {2.0, 4.0},
-            {23.0, 12.0}, {42.0, 25.0}, {8.0, 30.0}
+            {-170.0, 15.0}, {-110.0, 35.0}, {-45.0, 25.0},
+            {30.0, 55.0}, {100.0, 20.0}, {160.0, 45.0}
     };
     private static final int[] STAR_COLORS = {
             0xFFF4E8D0, 0xFFE4EDFF, 0xFFFFDDB0, 0xFFFFFFFF, 0xFFFFE6C7
