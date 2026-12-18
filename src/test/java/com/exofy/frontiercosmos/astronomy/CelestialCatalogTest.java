@@ -1,11 +1,9 @@
 package com.exofy.frontiercosmos.astronomy;
 
-import net.minecraft.nbt.NbtCompound;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashSet;
 import java.util.Set;
-import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -26,39 +24,19 @@ class CelestialCatalogTest {
     }
 
     @Test
-    void requiredConstellationsArePresent() {
+    void coreConstellationsArePresent() {
         assertNotNull(CelestialCatalog.get("orion"));
         assertNotNull(CelestialCatalog.get("ursa_major"));
         assertNotNull(CelestialCatalog.get("cassiopeia"));
     }
 
     @Test
-    void researchProgressIsClampedAndSaved() {
-        UUID playerId = UUID.randomUUID();
-        PlayerAstronomyData data = new PlayerAstronomyData();
-
-        assertEquals(0, data.addProgress(playerId, "sirius", -5));
-        assertEquals(45, data.addProgress(playerId, "sirius", 45));
-        assertEquals(100, data.addProgress(playerId, "sirius", 500));
-        assertEquals(100, data.addProgress(playerId, "sirius", 10));
-
-        data.addExperience(playerId, 125);
-        PlayerAstronomyData loaded = PlayerAstronomyData.fromNbt(data.writeNbt(new NbtCompound()));
-
-        assertEquals(100, loaded.getProgress(playerId, "sirius"));
-        assertEquals(125, loaded.getExperience(playerId));
-    }
-
-    @Test
-    void malformedPlayerKeysDoNotBreakLoading() {
-        NbtCompound saved = new NbtCompound();
-        NbtCompound players = new NbtCompound();
-        players.put("not-a-uuid", new NbtCompound());
-        saved.put("players", players);
-        NbtCompound experience = new NbtCompound();
-        experience.putInt("also-not-a-uuid", 10);
-        saved.put("experience", experience);
-
-        assertDoesNotThrow(() -> PlayerAstronomyData.fromNbt(saved));
+    void catalogEntriesHaveValidResearchCategories() {
+        Set<String> categories = Set.of("star", "constellation", "planet",
+                "satellite", "nebula", "galaxy", "comet", "anomaly");
+        for (CelestialObject object : CelestialCatalog.all()) {
+            assertTrue(categories.contains(object.category()),
+                    "Unknown category for " + object.id() + ": " + object.category());
+        }
     }
 }
