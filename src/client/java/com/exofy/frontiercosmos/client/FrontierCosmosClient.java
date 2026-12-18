@@ -7,6 +7,8 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 public final class FrontierCosmosClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
+        TelescopeHud.initialize();
+
         ClientPlayNetworking.registerGlobalReceiver(ModNetworking.RESEARCH_STATE,
                 (client, handler, buf, responseSender) -> {
                     int size = buf.readVarInt();
