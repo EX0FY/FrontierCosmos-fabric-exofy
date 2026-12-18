@@ -52,7 +52,8 @@ public final class TelescopeHud {
     private static final String[] PLANET_IDS = {"mars","jupiter","saturn","venus","mercury","moon"};
     private static final String[] PLANET_NAMES = {"Марс","Юпитер","Сатурн","Венера","Меркурий","Луна"};
     private static final double[][] PLANET_POSITIONS = {
-            {-150.0, 35.0}, {-75.0, 20.0}, {0.0, 55.0}, {85.0, 30.0}, {160.0, 15.0}, {180.0, 35.0}
+            {-150.0, 35.0}, {-75.0, 20.0}, {0.0, 55.0}, {85.0, 30.0}, {160.0, 15.0},
+            {0.0, -90.0} // Vanilla moon: the opposite pole of the sky dome, rotated by Minecraft's sky angle.
     };
     private static final String[] DEEP_SKY_IDS = {
             "halley", "orion_nebula", "crab_nebula", "andromeda", "whirlpool", "wandering_star"
@@ -707,8 +708,8 @@ public final class TelescopeHud {
     private static double[] project(double targetYaw, double targetElevation,
                                     double viewYaw, double viewElevation,
                                     double horizontalFov, double verticalFov) {
-        if (targetElevation < 0.0) return null;
-
+        // Negative elevation is valid for the vanilla moon: the sky-dome rotation
+        // moves it above the horizon at night, exactly as Minecraft renders it.
         double azimuth = Math.toRadians(normalizeAngle(targetYaw - baseYaw));
         double elevation = Math.toRadians(targetElevation);
         double skyAngle = Math.toRadians(baseYaw);
