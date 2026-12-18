@@ -8,12 +8,15 @@ import net.minecraft.text.Text;
 import net.minecraft.util.math.BlockPos;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 
 public final class TelescopeScreen extends Screen {
     private static final int STAR_COUNT = 460;
+    private static final Map<String, Integer> RESEARCH_PROGRESS = new HashMap<>();
     private static final String[] STAR_IDS = {
             "sirius", "polaris", "betelgeuse", "vega", "rigel",
             "arcturus", "capella", "aldebaran", "procyon", "altair",
@@ -59,6 +62,8 @@ public final class TelescopeScreen extends Screen {
     private double zoom = 1.0;
     private double yaw = 180.0;
     private double pitch = 25.0;
+    private double baseYaw = 180.0;
+    private double basePitch = 25.0;
     private int hoveredObject = -1;
     private int selectedStar = -1;
     private int activeConstellation = -1;
@@ -70,6 +75,8 @@ public final class TelescopeScreen extends Screen {
     private int hoveredX;
     private int hoveredY;
     private int scanTarget = -1;
+    private int scanX;
+    private int scanY;
 
     public TelescopeScreen(int tier, BlockPos telescopePos) {
         super(Text.translatable("screen.frontiercosmos.telescope.title"));
@@ -79,10 +86,13 @@ public final class TelescopeScreen extends Screen {
             this.yaw = client.player.getYaw();
             this.pitch = client.player.getPitch();
         }
+        this.baseYaw = this.yaw;
+        this.basePitch = this.pitch;
         Random random = new Random(0x46524F4E54494552L);
         for (int i = 0; i < STAR_COUNT; i++) {
-            backgroundAzimuth[i] = random.nextDouble() * 360.0;
-            backgroundElevation[i] = Math.toDegrees(Math.asin(random.nextDouble() * 2.0 - 1.0));
+            // Offsets around the direction in which the player entered telescope mode.
+            backgroundAzimuth[i] = random.nextDouble() * 100.0 - 50.0;
+            backgroundElevation[i] = random.nextDouble() * 48.0 - 24.0;
             backgroundBrightness[i] = 0.22f + random.nextFloat() * 0.55f;
         }
     }
@@ -94,12 +104,16 @@ public final class TelescopeScreen extends Screen {
         int centerY = height / 2;
         double horizontalFov = 100.0 / zoom;
         double verticalFov = horizontalFov * (double) height / Math.max(1, width);
+        drawBackgroundStars(context, horizontalFov, verticalFov);
+
         int[] sx = new int[STAR_IDS.length];
         int[] sy = new int[STAR_IDS.length];
         boolean[] visible = new boolean[STAR_IDS.length];
 
         for (int i = 0; i < STAR_IDS.length; i++) {
-            double[] point = project(STAR_POSITIONS[i][0], STAR_POSITIONS[i][1], horizontalFov, verticalFov);
+            double starAzimuth = (STAR_POSITIONS[i][0] % 130.0) - 65.0;
+            double starElevation = ((STAR_POSITIONS[i][1] + 30.0) % 70.0) - 35.0;
+            double[] point = projectRelative(starAzimuth, starElevation, horizontalFov, verticalFov);
             if (point == null) continue;
             sx[i] = centerX + (int)(point[0] * centerX);
             sy[i] = centerY - (int)(point[1] * centerY);
@@ -142,7 +156,9 @@ public final class TelescopeScreen extends Screen {
         // Planets and the Moon require better optics.
         for (int i = 0; i < PLANET_IDS.length; i++) {
             if (tier < 2) continue;
-            double[] point = project(PLANET_POSITIONS[i][0], PLANET_POSITIONS[i][1], horizontalFov, verticalFov);
+            double planetAzimuth = (PLANET_POSITIONS[i][0] % 130.0) - 65.0;
+            double planetElevation = ((PLANET_POSITIONS[i][1] + 30.0) % 70.0) - 35.0;
+            double[] point = projectRelative(planetAzimuth, planetElevation, horizontalFov, verticalFov);
             if (point == null) continue;
             int x = centerX + (int)(point[0] * centerX);
             int y = centerY - (int)(point[1] * centerY);
@@ -165,17 +181,21 @@ public final class TelescopeScreen extends Screen {
         super.render(context, mouseX, mouseY, delta);
     }
 
-    private void drawBackgroundStars(DrawContext context) {
+    private void drawBackgroundStars(DrawContext context, double horizontalFov, double verticalFov) {
         for (int i = 0; i < STAR_COUNT; i++) {
-            double[] point = project(backgroundAzimuth[i], backgroundElevation[i], 100.0 / zoom,
-                    (100.0 / zoom) * (double)height / Math.max(1, width));
+            double[] point = projectRelative(backgroundAzimuth[i], backgroundElevation[i],
+                    horizontalFov, verticalFov);
             if (point == null) continue;
             int x = width / 2 + (int)(point[0] * width / 2.0);
             int y = height / 2 - (int)(point[1] * height / 2.0);
-            int light = (int)(95 + backgroundBrightness[i] * 110);
-            int color = 0xFF000000 | light << 16 | light << 8 | Math.min(255, light + 14);
-            context.fill(x, y, x + (backgroundBrightness[i] > 0.66f ? 2 : 1),
-                    y + (backgroundBrightness[i] > 0.66f ? 2 : 1), color);
+            int light = (int)(105 + backgroundBrightness[i] * 130);
+            int color = 0xFF000000 | light << 16 | light << 8 | Math.min(255, light + 18);
+            int size = backgroundBrightness[i] > 0.78f ? 2 : 1;
+            context.fill(x, y, x + size, y + size, color);
+            if (backgroundBrightness[i] > 0.91f) {
+                context.fill(x - 2, y, x + 3, y + 1, 0x88E7F4FF);
+                context.fill(x, y - 2, x + 1, y + 3, 0x88E7F4FF);
+            }
         }
     }
 
@@ -223,14 +243,21 @@ public final class TelescopeScreen extends Screen {
                 : PLANET_NAMES[hoveredObject - STAR_IDS.length];
         context.drawTextWithShadow(textRenderer, Text.literal("✧  " + targetName),
                 right - rightWidth + 18, top + 48, 0xFFE8EDF7);
+        int targetProgress = getResearchProgress(hoveredObject);
         context.drawTextWithShadow(textRenderer,
-                Text.literal(scanStartedAt >= 0L ? "Изучение: " + (int)(scanProgress() * 100) + "%" : "Удерживайте ПКМ для изучения"),
+                Text.literal("Открытие: " + targetProgress + "%"),
                 right - rightWidth + 36, top + 72, 0xFF78DDE2);
         context.fill(right - rightWidth + 36, top + 92, right - 18, top + 95, 0xFF202B52);
         context.fill(right - rightWidth + 36, top + 92,
-                right - rightWidth + 36 + (int)((rightWidth - 54) * scanProgress()), top + 95, 0xFF62C9D8);
+                right - rightWidth + 36 + (int)((rightWidth - 54) * targetProgress / 100.0), top + 95, 0xFF62C9D8);
+        if (scanStartedAt >= 0L) {
+            drawScanRing(context, scanX, scanY, scanProgress());
+            context.drawTextWithShadow(textRenderer,
+                    Text.literal("Сканирование " + (int)(scanProgress() * 100) + "%"),
+                    right - rightWidth + 18, top + 108, 0xFFFFD36E);
+        }
         context.drawTextWithShadow(textRenderer, Text.literal("Оптика: " + tier + " / 3"),
-                right - rightWidth + 18, top + 128, 0xFFB7C5DB);
+                right - rightWidth + 18, top + 144, 0xFFB7C5DB);
 
         context.fill(centerX - 18, centerY, centerX - 7, centerY + 1, 0xAA8DD9E8);
         context.fill(centerX + 8, centerY, centerX + 19, centerY + 1, 0xAA8DD9E8);
@@ -254,6 +281,17 @@ public final class TelescopeScreen extends Screen {
         context.fill(x2 - 1, y1, x2, y2, 0xFF244C62);
     }
 
+    public static void updateResearchProgress(String objectId, int progress) {
+        RESEARCH_PROGRESS.put(objectId, Math.max(0, Math.min(100, progress)));
+    }
+
+    private int getResearchProgress(int objectIndex) {
+        if (objectIndex < 0) return 0;
+        String id = objectIndex < STAR_IDS.length ? STAR_IDS[objectIndex]
+                : PLANET_IDS[objectIndex - STAR_IDS.length];
+        return RESEARCH_PROGRESS.getOrDefault(id, 0);
+    }
+
     private double scanProgress() {
         return scanStartedAt < 0L ? 0.0 : Math.min(1.0, (System.currentTimeMillis() - scanStartedAt) / 2600.0);
     }
@@ -271,8 +309,8 @@ public final class TelescopeScreen extends Screen {
     private void drawScanRing(DrawContext context, int cx, int cy, double progress) {
         for (int i = 0; i < (int)(progress * 64); i++) {
             double a = -Math.PI / 2.0 + Math.PI * 2.0 * i / 64.0;
-            int x = cx + (int)(Math.cos(a) * 18);
-            int y = cy + (int)(Math.sin(a) * 18);
+            int x = cx + (int)(Math.cos(a) * 19);
+            int y = cy + (int)(Math.sin(a) * 19);
             context.fill(x - 1, y - 1, x + 2, y + 2, 0xFFFFD36E);
         }
     }
@@ -339,6 +377,11 @@ public final class TelescopeScreen extends Screen {
         }
     }
 
+    private double[] projectRelative(double azimuthOffset, double elevationOffset,
+                                     double horizontalFov, double verticalFov) {
+        return project(baseYaw + azimuthOffset, basePitch + elevationOffset, horizontalFov, verticalFov);
+    }
+
     private double[] project(double azimuth, double elevation, double horizontalFov, double verticalFov) {
         double relativeYaw = normalizeAngle(azimuth - yaw);
         double relativePitch = elevation - pitch;
@@ -366,6 +409,8 @@ public final class TelescopeScreen extends Screen {
         if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT && hoveredObject >= 0) {
             scanStartedAt = System.currentTimeMillis();
             scanTarget = hoveredObject;
+            scanX = hoveredX;
+            scanY = hoveredY;
             scanSent = false;
             return true;
         }
