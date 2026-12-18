@@ -32,5 +32,11 @@
   "screen.frontiercosmos.sky.completed": "Созвездия: %s / %s",
   "screen.frontiercosmos.sky.night_survey": "Ночное наблюдение",
   "screen.frontiercosmos.sky.selected": "Выбрана: %s",
-  "screen.frontiercosmos.sky.controls": "ЛКМ — выбрать и соединить звёзды  •  Перетаскивание — обзор  •  ПКМ — изучить объект  •  Колесо — масштаб  •  SHIFT — выход"
+  "screen.frontiercosmos.sky.controls": "ЛКМ — выбрать и соединить звёзды  •  Перетаскивание — обзор  •  ПКМ — изучить объект  •  Колесо — масштаб  •  SHIFT — выход",
+  "category.frontiercosmos.telescope": "Frontier Cosmos — телескоп",
+  "key.frontiercosmos.scan": "Сканировать небесное тело",
+  "key.frontiercosmos.connect": "Соединить звёзды",
+  "key.frontiercosmos.exit": "Выйти из режима телескопа",
+  "key.frontiercosmos.zoom_in": "Увеличить телескоп",
+  "key.frontiercosmos.zoom_out": "Уменьшить телескоп"
 }
