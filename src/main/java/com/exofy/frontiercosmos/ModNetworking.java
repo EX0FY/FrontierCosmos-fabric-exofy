@@ -52,7 +52,21 @@ public final class ModNetworking {
         long previous=cooldowns.getOrDefault(objectId,Long.MIN_VALUE/2); if(now-previous<40L)return; cooldowns.put(objectId,now);
         int previousProgress=ResearchManager.getProgress(player,objectId);
         int amount=switch(object.category()){case "constellation"->100;case "star"->20;case "planet","satellite","comet"->10;default->5;};
+        String quality;
+        if (player.getWorld().isThundering()) {
+            amount = Math.max(1, amount / 3);
+            quality = "§cнизкое";
+        } else if (player.getWorld().isRaining()) {
+            amount = Math.max(1, amount * 2 / 3);
+            quality = "§eсреднее";
+        } else {
+            quality = "§aвысокое";
+        }
+        int tierBonus = Math.max(0, telescope.getTier() - object.requiredTier());
+        amount += amount * tierBonus / 10;
         int updated=ResearchManager.addResearch(player,objectId,telescope.getTier(),amount);
+        player.sendMessage(net.minecraft.text.Text.literal("§7Качество наблюдения: " + quality
+                + " §8| §b+" + amount + " опыта астронома"), true);
         ServerPlayNetworking.send(player,RESEARCH_STATE,createResearchStatePayload(player));
         if(previousProgress<100&&updated>=100){net.minecraft.item.ItemStack reward=new net.minecraft.item.ItemStack(ModItems.STARDUST);
             if(!player.getInventory().insertStack(reward))player.dropItem(reward,false);
