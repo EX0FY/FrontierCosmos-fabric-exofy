@@ -85,7 +85,9 @@ public final class TelescopeScreen extends Screen {
         this.telescopePos = telescopePos;
         if (client != null && client.player != null) {
             this.yaw = client.player.getYaw();
-            this.pitch = client.player.getPitch();
+            // The player activates the block while looking down at it; raise the eyepiece toward the sky.
+            this.pitch = Math.max(12.0, Math.min(35.0, -client.player.getPitch()));
+            client.player.setPitch((float) -this.pitch);
         }
         this.baseYaw = this.yaw;
         this.basePitch = this.pitch;
@@ -452,10 +454,10 @@ public final class TelescopeScreen extends Screen {
     public boolean mouseDragged(double mouseX, double mouseY, int button, double deltaX, double deltaY) {
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && dragging) {
             yaw = (yaw - deltaX * 0.22) % 360.0;
-            pitch = Math.max(-89.0, Math.min(89.0, pitch + deltaY * 0.22));
+            pitch = Math.max(-89.0, Math.min(89.0, pitch - deltaY * 0.22));
             if (client != null && client.player != null) {
                 client.player.setYaw((float) yaw);
-                client.player.setPitch((float) pitch);
+                client.player.setPitch((float) -pitch);
             }
             lastMouseX = mouseX;
             lastMouseY = mouseY;
