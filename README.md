@@ -14,15 +14,16 @@ With Gradle 8.6 and Java 17:
 gradle build
 ```
 
-The build runs the JUnit test suite. The distributable JAR is created in `build/libs/`.
+The build runs the JUnit catalog integrity tests. The distributable JAR is created in `build/libs/`.
 
-## Current milestone — 0.3.2
+## Current milestone — 0.3.3
 - Immersive celestial sky renderer and telescope HUD
 - Three telescope tiers and server-authoritative research progress
 - Persistent player discoveries and astronomy experience
 - Star connection puzzles for Orion, Ursa Major and Cassiopeia
 - Curated catalog of exactly 60 celestial objects
-- Automated catalog integrity and research persistence tests
+- Automated catalog integrity tests
+- Telescope HUD projection uses the same world-space celestial direction and interpolated camera basis as the sky renderer
 
 ## Current limitations
 - Celestial coordinates are still simplified fixed sky-dome coordinates, not date- and observer-based astronomical positions.
