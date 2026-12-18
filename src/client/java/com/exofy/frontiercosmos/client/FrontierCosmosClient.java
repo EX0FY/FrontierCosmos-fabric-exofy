@@ -14,7 +14,7 @@ public final class FrontierCosmosClient implements ClientModInitializer {
                     for (int i = 0; i < size; i++) {
                         progress.put(buf.readString(64), buf.readVarInt());
                     }
-                    client.execute(() -> progress.forEach(TelescopeScreen::updateResearchProgress));
+                    client.execute(() -> TelescopeScreen.replaceResearchProgress(progress));
                 });
 
         ClientPlayNetworking.registerGlobalReceiver(ModNetworking.OPEN_TELESCOPE,
