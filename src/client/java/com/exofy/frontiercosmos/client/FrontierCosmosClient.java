@@ -9,6 +9,7 @@ import java.util.Map;
 public final class FrontierCosmosClient implements ClientModInitializer {
     @Override public void onInitializeClient() {
         TelescopeHud.initialize();
+        CelestialSkyRenderer.initialize();
         ClientPlayNetworking.registerGlobalReceiver(ModNetworking.RESEARCH_STATE,(client,handler,buf,responseSender)->{
             Map<String,Integer> progress=readProgress(buf);
             client.execute(()->TelescopeHud.replaceResearchProgress(progress));
