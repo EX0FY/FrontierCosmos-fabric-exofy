@@ -3,6 +3,7 @@ package com.exofy.frontiercosmos.astronomy;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.world.PersistentState;
 
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -20,6 +21,10 @@ public final class PlayerAstronomyData extends PersistentState {
 
     public int getProgress(UUID playerId, String objectId) {
         return progress.getOrDefault(playerId, Map.of()).getOrDefault(objectId, 0);
+    }
+
+    public Map<String, Integer> getAllProgress(UUID playerId) {
+        return Collections.unmodifiableMap(new HashMap<>(progress.getOrDefault(playerId, Map.of())));
     }
 
     public int addProgress(UUID playerId, String objectId, int amount) {
