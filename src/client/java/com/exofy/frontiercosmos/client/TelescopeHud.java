@@ -1,0 +1,533 @@
+package com.exofy.frontiercosmos.client;
+
+import com.exofy.frontiercosmos.ModItems;
+import com.exofy.frontiercosmos.ModNetworking;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.option.KeyBinding;
+import net.minecraft.client.util.InputUtil;
+import net.minecraft.text.Text;
+import net.minecraft.util.math.BlockPos;
+import org.lwjgl.glfw.GLFW;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Random;
+import java.util.Set;
+
+public final class TelescopeHud {
+    private static final String CATEGORY = "category.frontiercosmos.telescope";
+    private static final int BACKGROUND_STAR_COUNT = 460;
+    private static final String[] STAR_IDS = {
+            "sirius", "polaris", "betelgeuse", "vega", "rigel",
+            "arcturus", "capella", "aldebaran", "procyon", "altair",
+            "deneb", "spica", "antares", "pollux", "regulus"
+    };
+    private static final String[] STAR_NAMES = {
+            "Сириус", "Полярная", "Бетельгейзе", "Вега", "Ригель",
+            "Арктур", "Капелла", "Альдебаран", "Процион", "Альтаир",
+            "Денеб", "Спика", "Антарес", "Поллукс", "Регул"
+    };
+    private static final double[][] STAR_POSITIONS = {
+            {101.3,18.0},{37.9,89.2},{88.8,7.4},{279.2,38.8},{92.0,-8.2},
+            {213.9,19.2},{45.9,46.0},{69.0,16.5},{114.8,5.2},{297.7,8.9},
+            {310.4,45.3},{201.3,-11.2},{247.4,-26.4},{116.3,28.0},{152.1,12.0}
+    };
+    private static final String[] PLANET_IDS = {"mars","jupiter","saturn","venus","mercury","moon"};
+    private static final String[] PLANET_NAMES = {"Марс","Юпитер","Сатурн","Венера","Меркурий","Луна"};
+    private static final double[][] PLANET_POSITIONS = {
+            {154.0,35.0},{212.0,48.0},{286.0,22.0},{42.0,-18.0},{330.0,8.0},{18.0,35.0}
+    };
+    private static final int[][] CONSTELLATIONS = {
+            {0,2,4,8}, {6,12,5,10}, {1,9,13,7}, {1,11,6},
+            {3,10,14,5}, {3,9,2}, {12,7,5,0}, {14,8,6,2},
+            {13,4,11}, {7,0,9,12}
+    };
+    private static final String[] CONSTELLATION_IDS = {
+            "orion","ursa_major","cassiopeia","ursa_minor","cygnus",
+            "lyra","scorpius","leo","gemini","taurus"
+    };
+    private static final String[] CONSTELLATION_NAMES = {
+            "Орион","Большая Медведица","Кассиопея","Малая Медведица","Лебедь",
+            "Лира","Скорпион","Лев","Близнецы","Телец"
+    };
+
+    private static final double[] BACKGROUND_AZIMUTH = new double[BACKGROUND_STAR_COUNT];
+    private static final double[] BACKGROUND_ELEVATION = new double[BACKGROUND_STAR_COUNT];
+    private static final float[] BACKGROUND_BRIGHTNESS = new float[BACKGROUND_STAR_COUNT];
+    private static final Map<String, Integer> RESEARCH_PROGRESS = new HashMap<>();
+    private static final Set<String> CONNECTED_EDGES = new HashSet<>();
+    private static final Set<String> COMPLETED_CONSTELLATIONS = new HashSet<>();
+
+    private static KeyBinding scanKey;
+    private static KeyBinding connectKey;
+    private static KeyBinding exitKey;
+    private static KeyBinding zoomInKey;
+    private static KeyBinding zoomOutKey;
+
+    private static boolean initialized;
+    private static boolean active;
+    private static int telescopeTier = 1;
+    private static BlockPos telescopePos = BlockPos.ORIGIN;
+    private static double zoom = 1.0;
+    private static double baseYaw;
+    private static double baseElevation = 35.0;
+    private static int focusedObject = -1;
+    private static int focusedX;
+    private static int focusedY;
+    private static int selectedStar = -1;
+    private static int activeConstellation = -1;
+    private static int scanTarget = -1;
+    private static long scanStartedAt = -1L;
+    private static boolean scanSent;
+
+    private TelescopeHud() {}
+
+    public static void initialize() {
+        if (initialized) return;
+        initialized = true;
+
+        scanKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.frontiercosmos.scan", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_R, CATEGORY));
+        connectKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.frontiercosmos.connect", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_F, CATEGORY));
+        exitKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.frontiercosmos.exit", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_LEFT_SHIFT, CATEGORY));
+        zoomInKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.frontiercosmos.zoom_in", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_EQUAL, CATEGORY));
+        zoomOutKey = KeyBindingHelper.registerKeyBinding(new KeyBinding(
+                "key.frontiercosmos.zoom_out", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_MINUS, CATEGORY));
+
+        Random random = new Random(0x46524F4E54494552L);
+        for (int i = 0; i < BACKGROUND_STAR_COUNT; i++) {
+            BACKGROUND_AZIMUTH[i] = random.nextDouble() * 100.0 - 50.0;
+            BACKGROUND_ELEVATION[i] = random.nextDouble() * 44.0 - 22.0;
+            BACKGROUND_BRIGHTNESS[i] = 0.22f + random.nextFloat() * 0.72f;
+        }
+
+        ClientTickEvents.END_CLIENT_TICK.register(TelescopeHud::tick);
+        HudRenderCallback.EVENT.register(TelescopeHud::render);
+    }
+
+    public static void open(MinecraftClient client, int tier, BlockPos pos) {
+        if (client.player == null) return;
+        active = true;
+        telescopeTier = Math.max(1, Math.min(3, tier));
+        telescopePos = pos.toImmutable();
+        zoom = 1.0;
+        baseYaw = client.player.getYaw();
+        // A player normally right-clicks the telescope while looking down at its body.
+        // Set the viewing direction upward so the sky fills the eyepiece immediately.
+        baseElevation = Math.max(28.0, Math.min(42.0, -client.player.getPitch()));
+        client.player.setPitch((float) -baseElevation);
+        focusedObject = -1;
+        selectedStar = -1;
+        activeConstellation = -1;
+        scanTarget = -1;
+        scanStartedAt = -1L;
+        scanSent = false;
+        CONNECTED_EDGES.clear();
+        COMPLETED_CONSTELLATIONS.clear();
+    }
+
+    public static void replaceResearchProgress(Map<String, Integer> progress) {
+        RESEARCH_PROGRESS.clear();
+        progress.forEach((id, value) -> RESEARCH_PROGRESS.put(id, Math.max(0, Math.min(100, value))));
+    }
+
+    private static void tick(MinecraftClient client) {
+        if (!active) return;
+        if (client.player == null || client.world == null) {
+            active = false;
+            return;
+        }
+        if (client.currentScreen != null) return;
+
+        if (exitKey.wasPressed()) {
+            active = false;
+            scanTarget = -1;
+            scanStartedAt = -1L;
+            return;
+        }
+        if (zoomInKey.wasPressed()) zoom = Math.max(1.0, Math.min(maxZoom(), zoom + 0.5));
+        if (zoomOutKey.wasPressed()) zoom = Math.max(1.0, zoom - 0.5);
+
+        if (connectKey.wasPressed() && focusedObject >= 0 && focusedObject < STAR_IDS.length) {
+            connectStar(focusedObject);
+        }
+
+        if (scanKey.isPressed() && focusedObject >= 0) {
+            if (scanTarget != focusedObject) {
+                scanTarget = focusedObject;
+                scanStartedAt = client.world.getTime();
+                scanSent = false;
+            }
+            if (!scanSent && scanProgress(client) >= 1.0) {
+                String objectId = objectId(scanTarget);
+                ClientPlayNetworking.send(ModNetworking.RESEARCH_OBJECT,
+                        ModNetworking.createResearchPayload(objectId, telescopePos));
+                scanSent = true;
+            }
+        } else {
+            scanTarget = -1;
+            scanStartedAt = -1L;
+            scanSent = false;
+        }
+    }
+
+    private static void render(DrawContext context, float tickDelta) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (!active || client.player == null || client.world == null || client.currentScreen != null) return;
+
+        int width = client.getWindow().getScaledWidth();
+        int height = client.getWindow().getScaledHeight();
+        int centerX = width / 2;
+        int centerY = height / 2;
+
+        double viewYaw = client.player.getYaw();
+        double viewElevation = -client.player.getPitch();
+        double horizontalFov = Math.max(25.0, client.options.getFov().getValue()) / zoom;
+        double verticalFov = horizontalFov * (double) height / Math.max(1, width);
+
+        drawBackgroundStars(context, width, height, viewYaw, viewElevation, horizontalFov, verticalFov);
+        int[] starX = new int[STAR_IDS.length];
+        int[] starY = new int[STAR_IDS.length];
+        boolean[] starVisible = new boolean[STAR_IDS.length];
+
+        for (int i = 0; i < STAR_IDS.length; i++) {
+            double azimuthOffset = (STAR_POSITIONS[i][0] % 130.0) - 65.0;
+            double elevationOffset = ((STAR_POSITIONS[i][1] + 30.0) % 70.0) - 35.0;
+            double[] point = project(baseYaw + azimuthOffset, baseElevation + elevationOffset,
+                    viewYaw, viewElevation, horizontalFov, verticalFov);
+            if (point == null) continue;
+            starX[i] = centerX + (int)(point[0] * width * 0.5);
+            starY[i] = centerY - (int)(point[1] * height * 0.5);
+            starVisible[i] = true;
+        }
+
+        drawConstellationLines(context, starX, starY, starVisible);
+        focusedObject = -1;
+        double nearest = 27.0;
+        for (int i = 0; i < STAR_IDS.length; i++) {
+            if (!starVisible[i]) continue;
+            int x = starX[i], y = starY[i];
+            drawStar(context, x, y, i == selectedStar, BACKGROUND_BRIGHTNESS[i % BACKGROUND_STAR_COUNT]);
+            double distance = Math.hypot(centerX - x, centerY - y);
+            if (distance < nearest) {
+                nearest = distance;
+                focusedObject = i;
+                focusedX = x;
+                focusedY = y;
+            }
+        }
+
+        if (telescopeTier >= 2) {
+            for (int i = 0; i < PLANET_IDS.length; i++) {
+                double azimuthOffset = (PLANET_POSITIONS[i][0] % 130.0) - 65.0;
+                double elevationOffset = ((PLANET_POSITIONS[i][1] + 30.0) % 70.0) - 35.0;
+                double[] point = project(baseYaw + azimuthOffset, baseElevation + elevationOffset,
+                        viewYaw, viewElevation, horizontalFov, verticalFov);
+                if (point == null) continue;
+                int x = centerX + (int)(point[0] * width * 0.5);
+                int y = centerY - (int)(point[1] * height * 0.5);
+                drawPlanet(context, x, y, i);
+                double distance = Math.hypot(centerX - x, centerY - y);
+                if (distance < nearest) {
+                    nearest = distance;
+                    focusedObject = STAR_IDS.length + i;
+                    focusedX = x;
+                    focusedY = y;
+                }
+            }
+        }
+
+        if (scanTarget >= 0 && scanStartedAt >= 0L) {
+            drawScanRing(context, focusedX, focusedY, scanProgress(client));
+        }
+        drawReticle(context, centerX, centerY);
+        drawPanels(context, client, width, height, centerX, centerY);
+    }
+
+    private static void drawBackgroundStars(DrawContext context, int width, int height,
+                                            double viewYaw, double viewElevation,
+                                            double horizontalFov, double verticalFov) {
+        for (int i = 0; i < BACKGROUND_STAR_COUNT; i++) {
+            double[] point = project(baseYaw + BACKGROUND_AZIMUTH[i],
+                    baseElevation + BACKGROUND_ELEVATION[i], viewYaw, viewElevation,
+                    horizontalFov, verticalFov);
+            if (point == null) continue;
+            int x = width / 2 + (int)(point[0] * width * 0.5);
+            int y = height / 2 - (int)(point[1] * height * 0.5);
+            int light = (int)(100 + BACKGROUND_BRIGHTNESS[i] * 145);
+            int color = 0xFF000000 | light << 16 | light << 8 | Math.min(255, light + 18);
+            int size = BACKGROUND_BRIGHTNESS[i] > 0.8f ? 2 : 1;
+            context.fill(x, y, x + size, y + size, color);
+            if (BACKGROUND_BRIGHTNESS[i] > 0.94f) {
+                context.fill(x - 2, y, x + 3, y + 1, 0x99E7F4FF);
+                context.fill(x, y - 2, x + 1, y + 3, 0x99E7F4FF);
+            }
+        }
+    }
+
+    private static void drawStar(DrawContext context, int x, int y, boolean selected, float brightness) {
+        int radius = selected ? 5 : brightness > 0.75f ? 3 : 2;
+        context.fill(x - radius - 4, y - 1, x + radius + 5, y + 2, 0x557CA9C8);
+        context.fill(x - radius, y - radius, x + radius + 1, y + radius + 1,
+                selected ? 0xFFFFE6A3 : brightness > 0.65f ? 0xFFFFF3D0 : 0xFFE7E9E8);
+        if (brightness > 0.82f || selected) {
+            context.fill(x - 1, y - 8, x + 2, y + 9, 0x99DCEBFF);
+            context.fill(x - 8, y - 1, x + 9, y + 2, 0x99DCEBFF);
+        }
+        if (selected) {
+            context.fill(x - 1, y - 12, x + 2, y + 13, 0xFFFFD36E);
+            context.fill(x - 12, y - 1, x + 13, y + 2, 0xFFFFD36E);
+        }
+    }
+
+    private static void drawPlanet(DrawContext context, int x, int y, int index) {
+        int radius = index == 1 || index == 2 || index == 5 ? 6 : 5;
+        int color = switch (index) {
+            case 0 -> 0xFFE17D55;
+            case 1 -> 0xFFE8C77F;
+            case 2 -> 0xFFD8C99D;
+            case 3 -> 0xFFE8D6B0;
+            case 4 -> 0xFFB7C7D2;
+            default -> 0xFFB9C1CB;
+        };
+        context.fill(x - radius - 5, y - 1, x + radius + 6, y + 2, 0x668A7957);
+        context.fill(x - radius, y - radius, x + radius + 1, y + radius + 1, color);
+        context.fill(x - radius + 2, y - radius + 2, x + radius - 1, y + radius - 1, 0x66FFFFFF);
+        if (index == 2) {
+            context.fill(x - 11, y - 1, x + 12, y + 2, 0x99D8C99D);
+        }
+    }
+
+    private static void drawConstellationLines(DrawContext context, int[] x, int[] y, boolean[] visible) {
+        for (int c = 0; c < CONSTELLATIONS.length; c++) {
+            int[] nodes = CONSTELLATIONS[c];
+            for (int i = 0; i < nodes.length - 1; i++) {
+                int a = nodes[i], b = nodes[i + 1];
+                if (visible[a] && visible[b] && CONNECTED_EDGES.contains(edgeKey(a, b))) {
+                    drawLine(context, x[a], y[a], x[b], y[b], 0xFF8DD9E8);
+                }
+            }
+        }
+    }
+
+    private static void drawPanels(DrawContext context, MinecraftClient client, int width, int height,
+                                   int centerX, int centerY) {
+        int margin = Math.max(12, width / 90);
+        int panelWidth = Math.min(310, Math.max(230, width / 5));
+        int left = margin;
+        int top = margin;
+        int panelHeight = Math.min(height - margin * 2, 310);
+        drawPanel(context, left, top, left + panelWidth, top + panelHeight);
+        context.drawTextWithShadow(client.textRenderer, Text.literal("Рефрактор"), left + 18, top + 13, 0xFFFFD36E);
+        context.drawTextWithShadow(client.textRenderer,
+                Text.literal("Приближение x" + String.format(java.util.Locale.ROOT, "%.1f", zoom)),
+                left + 18, top + 39, 0xFFE8EDF7);
+        context.fill(left + 18, top + 62, left + panelWidth - 18, top + 67, 0xFF202B52);
+        context.fill(left + 18, top + 62, left + 18 + (int)((panelWidth - 36) * zoom / maxZoom()), top + 67,
+                0xFF6E9FD4);
+        context.fill(left + 18, top + 83, left + panelWidth - 18, top + 84, 0xFF35405F);
+
+        String[] instructions = {
+                "Мышь — осмотреть небо",
+                "R — удерживать для сканирования",
+                "F — соединить выбранные звёзды",
+                "[ / ] — изменить увеличение",
+                "Левый Shift — выйти из режима"
+        };
+        int lineY = top + 99;
+        for (String line : instructions) {
+            context.drawTextWithShadow(client.textRenderer, Text.literal(line), left + 18, lineY, 0xFFB7C5DB);
+            lineY += 21;
+        }
+        context.fill(left + 18, top + panelHeight - 42, left + panelWidth - 18, top + panelHeight - 41, 0xFF35405F);
+        int dust = 0;
+        for (net.minecraft.item.ItemStack stack : client.player.getInventory().main) {
+            if (stack.isOf(ModItems.STARDUST)) dust += stack.getCount();
+        }
+        context.drawTextWithShadow(client.textRenderer, Text.literal("✦  Звёздная пыль: " + dust),
+                left + 18, top + panelHeight - 27, 0xFFFFD36E);
+
+        int right = width - margin;
+        int rightWidth = panelWidth;
+        int rightHeight = 192;
+        drawPanel(context, right - rightWidth, top, right, top + rightHeight);
+        context.drawTextWithShadow(client.textRenderer, Text.literal("Цели"),
+                right - rightWidth + 18, top + 13, 0xFFFFD36E);
+
+        String targetName = focusedObject < 0 ? "Наведите центр на объект" : objectName(focusedObject);
+        context.drawTextWithShadow(client.textRenderer, Text.literal("✧  " + targetName),
+                right - rightWidth + 18, top + 48, 0xFFE8EDF7);
+        int research = focusedObject < 0 ? 0 : getResearchProgress(focusedObject);
+        context.drawTextWithShadow(client.textRenderer, Text.literal("Открытие: " + research + "%"),
+                right - rightWidth + 36, top + 72, 0xFF78DDE2);
+        context.fill(right - rightWidth + 36, top + 92, right - 18, top + 95, 0xFF202B52);
+        context.fill(right - rightWidth + 36, top + 92,
+                right - rightWidth + 36 + (int)((rightWidth - 54) * research / 100.0), top + 95,
+                0xFF62C9D8);
+
+        if (scanTarget >= 0 && scanStartedAt >= 0L) {
+            context.drawTextWithShadow(client.textRenderer,
+                    Text.literal("Сканирование " + (int)(scanProgress(client) * 100) + "%"),
+                    right - rightWidth + 18, top + 112, 0xFFFFD36E);
+        } else if (activeConstellation >= 0) {
+            int count = connectedCount(activeConstellation);
+            int total = CONSTELLATIONS[activeConstellation].length - 1;
+            context.drawTextWithShadow(client.textRenderer,
+                    Text.literal(CONSTELLATION_NAMES[activeConstellation] + ": " + count + " / " + total),
+                    right - rightWidth + 18, top + 112, 0xFF78DDE2);
+        }
+        context.drawTextWithShadow(client.textRenderer,
+                Text.literal("Оптика: " + telescopeTier + " / 3"),
+                right - rightWidth + 18, top + 154, 0xFFB7C5DB);
+
+        if (focusedObject >= 0) {
+            String label = objectName(focusedObject);
+            int labelWidth = Math.max(120, client.textRenderer.getWidth(label) + 22);
+            int x = Math.max(4, Math.min(width - labelWidth - 4, centerX + 28));
+            int y = Math.max(4, Math.min(height - 30, centerY + 28));
+            drawPanel(context, x, y, x + labelWidth, y + 26);
+            context.drawTextWithShadow(client.textRenderer, Text.literal(label), x + 10, y + 8, 0xFFFFE4AA);
+        }
+    }
+
+    private static void drawPanel(DrawContext context, int x1, int y1, int x2, int y2) {
+        context.fill(x1, y1, x2, y2, 0xE9091020);
+        context.fill(x1, y1, x2, y1 + 1, 0xFF397E91);
+        context.fill(x1, y2 - 1, x2, y2, 0xFF244C62);
+        context.fill(x1, y1, x1 + 1, y2, 0xFF397E91);
+        context.fill(x2 - 1, y1, x2, y2, 0xFF244C62);
+    }
+
+    private static void drawReticle(DrawContext context, int x, int y) {
+        context.fill(x - 18, y, x - 7, y + 1, 0xAA8DD9E8);
+        context.fill(x + 8, y, x + 19, y + 1, 0xAA8DD9E8);
+        context.fill(x, y - 18, x + 1, y - 7, 0xAA8DD9E8);
+        context.fill(x, y + 8, x + 1, y + 19, 0xAA8DD9E8);
+    }
+
+    private static void drawScanRing(DrawContext context, int cx, int cy, double progress) {
+        int segments = (int)(progress * 64.0);
+        for (int i = 0; i < segments; i++) {
+            double angle = -Math.PI / 2.0 + Math.PI * 2.0 * i / 64.0;
+            int x = cx + (int)(Math.cos(angle) * 20.0);
+            int y = cy + (int)(Math.sin(angle) * 20.0);
+            context.fill(x - 1, y - 1, x + 2, y + 2, 0xFFFFD36E);
+        }
+        context.fill(cx - 2, cy - 2, cx + 3, cy + 3, 0xFF83E6E8);
+    }
+
+    private static double[] project(double targetYaw, double targetElevation,
+                                    double viewYaw, double viewElevation,
+                                    double horizontalFov, double verticalFov) {
+        double relativeYaw = normalizeAngle(targetYaw - viewYaw);
+        double relativeElevation = targetElevation - viewElevation;
+        if (Math.abs(relativeYaw) > horizontalFov * 0.5
+                || Math.abs(relativeElevation) > verticalFov * 0.5) return null;
+        double halfHorizontal = Math.tan(Math.toRadians(horizontalFov * 0.5));
+        double halfVertical = Math.tan(Math.toRadians(verticalFov * 0.5));
+        double x = Math.tan(Math.toRadians(relativeYaw)) / Math.max(0.0001, halfHorizontal);
+        double y = Math.tan(Math.toRadians(relativeElevation)) / Math.max(0.0001, halfVertical);
+        if (Math.abs(x) > 1.0 || Math.abs(y) > 1.0) return null;
+        return new double[]{x, y};
+    }
+
+    private static double normalizeAngle(double angle) {
+        while (angle > 180.0) angle -= 360.0;
+        while (angle < -180.0) angle += 360.0;
+        return angle;
+    }
+
+    private static double maxZoom() {
+        return telescopeTier == 1 ? 4.0 : telescopeTier == 2 ? 8.0 : 16.0;
+    }
+
+    private static double scanProgress(MinecraftClient client) {
+        if (scanStartedAt < 0L || client.world == null) return 0.0;
+        return Math.max(0.0, Math.min(1.0, (client.world.getTime() - scanStartedAt) / 52.0));
+    }
+
+    private static String objectId(int index) {
+        return index < STAR_IDS.length ? STAR_IDS[index] : PLANET_IDS[index - STAR_IDS.length];
+    }
+
+    private static String objectName(int index) {
+        return index < STAR_IDS.length ? STAR_NAMES[index] : PLANET_NAMES[index - STAR_IDS.length];
+    }
+
+    private static int getResearchProgress(int index) {
+        if (index < 0) return 0;
+        return RESEARCH_PROGRESS.getOrDefault(objectId(index), 0);
+    }
+
+    private static void connectStar(int star) {
+        if (selectedStar < 0) {
+            selectedStar = star;
+            return;
+        }
+        if (selectedStar == star) {
+            selectedStar = -1;
+            return;
+        }
+        int first = selectedStar;
+        boolean connected = false;
+        for (int c = 0; c < CONSTELLATIONS.length; c++) {
+            int[] nodes = CONSTELLATIONS[c];
+            for (int i = 0; i < nodes.length - 1; i++) {
+                if ((nodes[i] == first && nodes[i + 1] == star)
+                        || (nodes[i] == star && nodes[i + 1] == first)) {
+                    CONNECTED_EDGES.add(edgeKey(first, star));
+                    activeConstellation = c;
+                    connected = true;
+                    break;
+                }
+            }
+            if (connected) break;
+        }
+        if (connected) {
+            for (int c = 0; c < CONSTELLATIONS.length; c++) {
+                if (connectedCount(c) == CONSTELLATIONS[c].length - 1
+                        && COMPLETED_CONSTELLATIONS.add(CONSTELLATION_IDS[c])) {
+                    ClientPlayNetworking.send(ModNetworking.RESEARCH_OBJECT,
+                            ModNetworking.createResearchPayload(CONSTELLATION_IDS[c], telescopePos));
+                    activeConstellation = c;
+                }
+            }
+        }
+        selectedStar = star;
+    }
+
+    private static int connectedCount(int constellation) {
+        int count = 0;
+        int[] nodes = CONSTELLATIONS[constellation];
+        for (int i = 0; i < nodes.length - 1; i++) {
+            if (CONNECTED_EDGES.contains(edgeKey(nodes[i], nodes[i + 1]))) count++;
+        }
+        return count;
+    }
+
+    private static String edgeKey(int a, int b) {
+        return Math.min(a, b) + ":" + Math.max(a, b);
+    }
+
+    private static void drawLine(DrawContext context, int x0, int y0, int x1, int y1, int color) {
+        int dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
+        int dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
+        int err = dx + dy;
+        while (true) {
+            context.fill(x0, y0, x0 + 1, y0 + 1, color);
+            if (x0 == x1 && y0 == y1) break;
+            int twice = 2 * err;
+            if (twice >= dy) { err += dy; x0 += sx; }
+            if (twice <= dx) { err += dx; y0 += sy; }
+        }
+    }
+}
