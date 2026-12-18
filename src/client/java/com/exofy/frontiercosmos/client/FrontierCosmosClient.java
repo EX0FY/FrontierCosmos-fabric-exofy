@@ -14,14 +14,14 @@ public final class FrontierCosmosClient implements ClientModInitializer {
                     for (int i = 0; i < size; i++) {
                         progress.put(buf.readString(64), buf.readVarInt());
                     }
-                    client.execute(() -> TelescopeScreen.replaceResearchProgress(progress));
+                    client.execute(() -> TelescopeHud.replaceResearchProgress(progress));
                 });
 
         ClientPlayNetworking.registerGlobalReceiver(ModNetworking.OPEN_TELESCOPE,
                 (client, handler, buf, responseSender) -> {
                     int tier = buf.readVarInt();
                     net.minecraft.util.math.BlockPos telescopePos = buf.readBlockPos();
-                    client.execute(() -> client.setScreen(new TelescopeScreen(tier, telescopePos)));
+                    client.execute(() -> TelescopeHud.open(client, tier, telescopePos));
                 });
     }
 }
