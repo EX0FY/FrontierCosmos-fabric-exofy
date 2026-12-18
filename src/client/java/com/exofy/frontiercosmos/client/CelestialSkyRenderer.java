@@ -22,12 +22,15 @@ import java.util.Random;
 public final class CelestialSkyRenderer {
     private static final double SKY_RADIUS = 180.0;
     private static final double[][] STAR_POSITIONS = {
-            {-31.0, 10.0}, {-24.0, -3.0}, {-17.0, 13.0}, {-10.0, 2.0}, {-3.0, -9.0},
-            {4.0, 12.0}, {11.0, 4.0}, {18.0, -5.0}, {25.0, 9.0}, {32.0, -1.0},
-            {-27.0, -13.0}, {-12.0, -15.0}, {7.0, -13.0}, {22.0, 14.0}, {34.0, 13.0}
+            {-70.0,24.0},{5.0,82.0},{45.0,28.0},{145.0,62.0},{50.0,5.0},
+            {25.0,45.0},{-25.0,55.0},{60.0,25.0},{-55.0,15.0},{160.0,28.0},
+            {135.0,50.0},{30.0,8.0},{95.0,12.0},{-35.0,28.0},{15.0,35.0},
+            {53.0,30.0},{47.0,4.0},{50.0,16.0},{51.0,19.0},{52.0,22.0},
+            {-135.0,65.0},{-130.0,55.0},{-123.0,50.0},{-128.0,62.0},{-143.0,64.0},{-153.0,62.0},{-165.0,66.0},
+            {110.0,45.0},{120.0,50.0},{125.0,55.0},{130.0,48.0},{135.0,54.0}
     };
     private static final double[][] PLANET_POSITIONS = {
-            {-28.0, 7.0}, {-15.0, 13.0}, {2.0, 4.0}, {16.0, -7.0}, {28.0, 10.0}, {0.0, -13.0}
+            {-28.0, 7.0}, {-15.0, 13.0}, {2.0, 4.0}, {16.0, -7.0}, {28.0, 10.0}
     };
     private static final double[][] DEEP_SKY_POSITIONS = {
             {-34.0, 7.0}, {-17.0, 16.0}, {2.0, 4.0},
@@ -55,7 +58,7 @@ public final class CelestialSkyRenderer {
         Random random = new Random(0x46524F4E54494552L);
         for (int i = 0; i < BACKGROUND_AZIMUTH.length; i++) {
             BACKGROUND_AZIMUTH[i] = random.nextDouble() * 360.0 - 180.0;
-            BACKGROUND_ELEVATION[i] = random.nextDouble() * 170.0 - 85.0;
+            BACKGROUND_ELEVATION[i] = random.nextDouble() * 178.0 - 89.0;
             BACKGROUND_BRIGHTNESS[i] = 0.28f + random.nextFloat() * 0.72f;
         }
         WorldRenderEvents.AFTER_ENTITIES.register(CelestialSkyRenderer::render);
