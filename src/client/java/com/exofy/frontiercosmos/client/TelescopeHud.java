@@ -517,80 +517,100 @@ public final class TelescopeHud {
 
     private static void drawPanels(DrawContext context, MinecraftClient client, int width, int height,
                                    int centerX, int centerY) {
-        int margin = Math.max(6, width / 140);
-        int panelWidth = Math.min(210, Math.max(158, width / 7));
-        int left = margin;
+        int margin = Math.max(8, width / 120);
+        int panelWidth = Math.min(224, Math.max(174, width / 6));
         int top = margin;
-        int panelHeight = Math.min(226, Math.max(190, height - margin * 2));
+        int panelHeight = Math.min(236, Math.max(202, height - margin * 2));
+        int left = margin;
         drawPanel(context, left, top, left + panelWidth, top + panelHeight);
-        context.drawTextWithShadow(client.textRenderer, Text.literal("Рефрактор"), left + 10, top + 9, 0xFFFFD36E);
-        context.drawTextWithShadow(client.textRenderer,
-                Text.literal("Увеличение x" + String.format(java.util.Locale.ROOT, "%.1f", zoom)),
-                left + 10, top + 27, 0xFFE8EDF7);
-        context.fill(left + 10, top + 45, left + panelWidth - 10, top + 48, 0xFF202B52);
-        context.fill(left + 10, top + 45, left + 10 + (int)((panelWidth - 20) * zoom / maxZoom()), top + 48,
-                0xFF6E9FD4);
-        context.fill(left + 10, top + 58, left + panelWidth - 10, top + 59, 0xFF35405F);
+        context.fill(left + 1, top + 1, left + panelWidth - 1, top + 3, 0xFFFFC96B);
+        context.drawTextWithShadow(client.textRenderer, Text.literal("FRONTIER COSMOS"),
+                left + 11, top + 10, 0xFFFFD98A);
+        context.drawTextWithShadow(client.textRenderer, Text.literal("ОБСЕРВАТОРИЯ  •  УРОВЕНЬ " + telescopeTier),
+                left + 11, top + 27, 0xFF9BC9E8);
+        context.fill(left + 11, top + 44, left + panelWidth - 11, top + 45, 0xFF34445C);
 
-        String[] instructions = {
-                "Мышь — осмотреть небо",
-                "R — удерживать: изучать",
-                "G — соединить звёзды",
-                "- / = — масштаб",
-                "Shift — выйти"
-        };
-        int lineY = top + 70;
+        context.drawTextWithShadow(client.textRenderer, Text.literal("УВЕЛИЧЕНИЕ"),
+                left + 11, top + 55, 0xFF91A9C6);
+        String zoomText = String.format(java.util.Locale.ROOT, "×%.1f", zoom);
+        context.drawTextWithShadow(client.textRenderer, Text.literal(zoomText),
+                left + 11, top + 69, 0xFFFFFFFF);
+        int barX = left + 11, barY = top + 87, barW = panelWidth - 22;
+        context.fill(barX, barY, barX + barW, barY + 4, 0xFF26334A);
+        context.fill(barX, barY, barX + (int)(barW * zoom / maxZoom()), barY + 4, 0xFF6EB9D8);
+
+        long time = client.world.getTimeOfDay() % 24000L;
+        String phase = time < 13000L || time > 23000L ? "Слишком светло"
+                : client.world.isThundering() ? "Гроза"
+                : client.world.isRaining() ? "Облачность / дождь" : "Ясное небо";
+        int phaseColor = client.world.isThundering() ? 0xFFFF7777
+                : client.world.isRaining() ? 0xFFFFD27A : 0xFF83D6B0;
+        context.drawTextWithShadow(client.textRenderer, Text.literal("УСЛОВИЯ"),
+                left + 11, top + 102, 0xFF91A9C6);
+        context.drawTextWithShadow(client.textRenderer, Text.literal(phase),
+                left + 11, top + 117, phaseColor);
+
+        context.fill(left + 11, top + 139, left + panelWidth - 11, top + 140, 0xFF34445C);
+        String[] instructions = {"R  — удерживать: сканировать", "G  — соединить звёзды",
+                "- / =  — изменить масштаб", "SHIFT  — выйти"};
+        int lineY = top + 151;
         for (String line : instructions) {
-            context.drawTextWithShadow(client.textRenderer, Text.literal(line), left + 10, lineY, 0xFFB7C5DB);
-            lineY += 14;
+            context.drawTextWithShadow(client.textRenderer, Text.literal(line),
+                    left + 11, lineY, 0xFFB7C5DB);
+            lineY += 13;
         }
         int dust = 0;
         for (net.minecraft.item.ItemStack stack : client.player.getInventory().main) {
             if (stack.isOf(ModItems.STARDUST)) dust += stack.getCount();
         }
-        context.fill(left + 10, top + panelHeight - 27, left + panelWidth - 10, top + panelHeight - 26, 0xFF35405F);
-        context.drawTextWithShadow(client.textRenderer, Text.literal("✦ Пыль: " + dust),
-                left + 10, top + panelHeight - 17, 0xFFFFD36E);
+        context.fill(left + 11, top + panelHeight - 27, left + panelWidth - 11,
+                top + panelHeight - 26, 0xFF34445C);
+        context.drawTextWithShadow(client.textRenderer, Text.literal("✦ " + dust + " звёздной пыли"),
+                left + 11, top + panelHeight - 17, 0xFFFFD98A);
 
         int right = width - margin;
         int rightWidth = panelWidth;
-        int rightHeight = 142;
+        int rightHeight = 166;
         drawPanel(context, right - rightWidth, top, right, top + rightHeight);
-        context.drawTextWithShadow(client.textRenderer, Text.literal("Цель наблюдения"),
-                right - rightWidth + 10, top + 9, 0xFFFFD36E);
-
+        context.fill(right - rightWidth + 1, top + 1, right - 1, top + 3, 0xFF70C6D9);
+        context.drawTextWithShadow(client.textRenderer, Text.literal("ЦЕЛЬ НАБЛЮДЕНИЯ"),
+                right - rightWidth + 11, top + 10, 0xFF83D6E8);
         String targetName = focusedObject < 0 ? "Наведите на объект" : objectName(focusedObject);
         context.drawTextWithShadow(client.textRenderer, Text.literal(targetName),
-                right - rightWidth + 10, top + 31, 0xFFE8EDF7);
+                right - rightWidth + 11, top + 31, 0xFFFFFFFF);
         int research = focusedObject < 0 ? 0 : getResearchProgress(focusedObject);
-        context.drawTextWithShadow(client.textRenderer, Text.literal("Изучено: " + research + "%"),
-                right - rightWidth + 10, top + 49, 0xFF78DDE2);
-        context.fill(right - rightWidth + 10, top + 65, right - 10, top + 68, 0xFF202B52);
-        context.fill(right - rightWidth + 10, top + 65,
-                right - rightWidth + 10 + (int)((rightWidth - 20) * research / 100.0), top + 68,
-                0xFF62C9D8);
-
+        context.drawTextWithShadow(client.textRenderer, Text.literal("ИССЛЕДОВАНО  " + research + "%"),
+                right - rightWidth + 11, top + 53, 0xFFB9C9D8);
+        int progressX = right - rightWidth + 11;
+        int progressW = rightWidth - 22;
+        context.fill(progressX, top + 69, progressX + progressW, top + 73, 0xFF26334A);
+        context.fill(progressX, top + 69, progressX + progressW * research / 100,
+                top + 73, 0xFF70C6D9);
         if (scanTarget >= 0 && scanStartedAt >= 0L) {
             context.drawTextWithShadow(client.textRenderer,
-                    Text.literal("Сканирование " + (int)(scanProgress(client) * 100) + "%"),
-                    right - rightWidth + 10, top + 79, 0xFFFFD36E);
-        } else if (activeConstellation >= 0) {
-            int count = connectedCount(activeConstellation);
-            int total = CONSTELLATIONS[activeConstellation].length - 1;
+                    Text.literal("СКАНИРОВАНИЕ  " + (int)(scanProgress(client) * 100) + "%"),
+                    progressX, top + 88, 0xFFFFD98A);
+        } else {
             context.drawTextWithShadow(client.textRenderer,
-                    Text.literal(CONSTELLATION_NAMES[activeConstellation] + ": " + count + "/" + total),
-                    right - rightWidth + 10, top + 79, 0xFF78DDE2);
+                    Text.literal(focusedObject < 0 ? "Ожидание цели" : "Удерживайте R для анализа"),
+                    progressX, top + 88, 0xFF9BC9E8);
         }
-        context.drawTextWithShadow(client.textRenderer, Text.literal("Оптика " + telescopeTier + "/3"),
-                right - rightWidth + 10, top + 111, 0xFFB7C5DB);
+        context.fill(progressX, top + 110, progressX + progressW, top + 111, 0xFF34445C);
+        context.drawTextWithShadow(client.textRenderer, Text.literal("ОПТИКА  " + telescopeTier + " / 3"),
+                progressX, top + 122, 0xFFB7C5DB);
+        context.drawTextWithShadow(client.textRenderer,
+                Text.literal(client.world.isThundering() ? "Помехи: критические"
+                        : client.world.isRaining() ? "Помехи: умеренные" : "Помехи: минимальные"),
+                progressX, top + 140, phaseColor);
 
         if (focusedObject >= 0) {
             String label = objectName(focusedObject);
-            int labelWidth = Math.max(90, Math.min(150, client.textRenderer.getWidth(label) + 16));
-            int x = Math.max(4, Math.min(width - labelWidth - 4, centerX + 22));
-            int y = Math.max(4, Math.min(height - 24, centerY + 22));
-            drawPanel(context, x, y, x + labelWidth, y + 20);
-            context.drawTextWithShadow(client.textRenderer, Text.literal(label), x + 7, y + 6, 0xFFFFE4AA);
+            int labelWidth = Math.max(90, Math.min(170, client.textRenderer.getWidth(label) + 18));
+            int x = Math.max(4, Math.min(width - labelWidth - 4, centerX + 24));
+            int y = Math.max(4, Math.min(height - 24, centerY + 24));
+            drawPanel(context, x, y, x + labelWidth, y + 22);
+            context.drawTextWithShadow(client.textRenderer, Text.literal("◈ " + label),
+                    x + 7, y + 7, 0xFFFFE4AA);
         }
     }
 
