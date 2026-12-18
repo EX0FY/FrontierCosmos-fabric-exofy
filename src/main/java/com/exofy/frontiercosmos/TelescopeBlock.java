@@ -49,6 +49,8 @@ public final class TelescopeBlock extends Block {
 
             ServerPlayNetworking.send(serverPlayer, ModNetworking.OPEN_TELESCOPE,
                     ModNetworking.createOpenPayload(tier, pos));
+            ServerPlayNetworking.send(serverPlayer, ModNetworking.RESEARCH_STATE,
+                    ModNetworking.createResearchStatePayload(serverPlayer));
         }
         return ActionResult.SUCCESS;
     }
