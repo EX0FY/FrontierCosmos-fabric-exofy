@@ -16,8 +16,8 @@ import java.util.Random;
 
 /**
  * Draws catalog objects on a distant celestial sphere in world space.
- * Coordinates are camera-relative, while their directions are rotated by
- * the same celestial clock as the vanilla sky dome.
+ * Coordinates are camera-relative, while catalog directions are shared with
+ * the telescope HUD so visible targets and selectable targets stay aligned.
  */
 public final class CelestialSkyRenderer {
     private static final double SKY_RADIUS = 180.0;
