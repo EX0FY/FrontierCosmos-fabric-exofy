@@ -334,17 +334,88 @@ public final class TelescopeHud {
         }
     }
 
-    private static void drawPlanet(DrawContext c,int x,int y,int i){
-        int r=7;
-        switch(i){
-            case 0->{c.fill(x-r,y-r,x+r+1,y+r+1,0xFFE17D55);c.fill(x-4,y-4,x+2,y-2,0xFFB94F3E);c.fill(x+1,y+1,x+6,y+3,0xFF9D493C);c.fill(x-2,y-7,x+3,y-5,0xFFFFD8B8);}
-            case 1->{c.fill(x-r,y-r,x+r+1,y+r+1,0xFFE8C77F);c.fill(x-6,y-4,x+7,y-2,0xFFB98758);c.fill(x-7,y+1,x+8,y+3,0xFFF5E1B2);c.fill(x-5,y+5,x+6,y+6,0xFFB98758);c.fill(x+1,y+1,x+5,y+3,0xFFB85F4D);}
-            case 2->{c.fill(x-13,y-3,x+14,y+4,0x99D8C99D);c.fill(x-r,y-r+1,x+r+1,y+r,0xFFE7D6A5);c.fill(x-5,y-3,x+5,y-1,0xFFBCA77B);c.fill(x-5,y+2,x+6,y+4,0xFFF3E6C2);}
-            case 3->{c.fill(x-r,y-r,x+r+1,y+r+1,0xFFF1D9A2);c.fill(x-5,y-4,x+5,y-2,0xFFD5B77C);c.fill(x-6,y+1,x+4,y+3,0xFFFFEBC5);c.fill(x-2,y+5,x+6,y+6,0xFFD5B77C);}
-            case 4->{c.fill(x-r,y-r,x+r+1,y+r+1,0xFF9EADB4);c.fill(x-5,y-4,x-2,y-1,0xFF71818A);c.fill(x+2,y-5,x+5,y-2,0xFFD0D8D8);c.fill(x+1,y+2,x+5,y+5,0xFF788991);c.fill(x-1,y-1,x+2,y+1,0xFF687982);}
-            default->{c.fill(x-r,y-r,x+r+1,y+r+1,0xFFB9C1CB);c.fill(x-5,y-4,x-1,y,0xFF858F9A);c.fill(x+2,y-5,x+5,y-2,0xFFE0E4E6);c.fill(x+1,y+2,x+5,y+5,0xFF89939D);c.fill(x-1,y-1,x+2,y+1,0xFF78838D);}
+    private static void drawPlanet(DrawContext c, int x, int y, int i) {
+        // 32-pixel procedural pixel-art sphere: deterministic surface detail,
+        // per-pixel lighting and recognizable features for each world.
+        int radius = 15;
+        int[][] palettes = {
+                {0xFF9D493C, 0xFFE17D55, 0xFFFFB27C}, // Mars
+                {0xFFB98758, 0xFFE8C77F, 0xFFF5E1B2}, // Jupiter
+                {0xFFBCA77B, 0xFFE7D6A5, 0xFFF3E6C2}, // Saturn
+                {0xFFD5B77C, 0xFFF1D9A2, 0xFFFFEBC5}, // Venus
+                {0xFF687982, 0xFF9EADB4, 0xFFD0D8D8}, // Mercury
+                {0xFF78838D, 0xFFB9C1CB, 0xFFE0E4E6}  // Moon
+        };
+        int[] palette = palettes[Math.max(0, Math.min(palettes.length - 1, i))];
+
+        if (i == 2) {
+            for (int px = -31; px <= 31; px++) {
+                double ellipse = (double) px * px / (31.0 * 31.0);
+                if (ellipse > 1.0) continue;
+                int half = (int) (5.0 * Math.sqrt(1.0 - ellipse));
+                c.fill(x + px, y - half, x + px + 1, y - half + 2, 0xFFD8C69A);
+                c.fill(x + px, y + half - 1, x + px + 1, y + half + 2, 0xFF8F8067);
+            }
         }
-        c.fill(x-r+2,y-r+1,x-r+5,y-r+3,0x77FFFFFF);
+
+        for (int py = -radius; py <= radius; py++) {
+            for (int px = -radius; px <= radius; px++) {
+                int distance = px * px + py * py;
+                if (distance > radius * radius) continue;
+                double light = Math.max(0.35, Math.min(1.0,
+                        0.56 + (-px * 0.42 - py * 0.50) / radius
+                                + Math.sqrt(1.0 - (double) distance / (radius * radius)) * 0.28));
+                int hash = pixelHash(px, py, i);
+                int colorIndex = 1;
+                if (i == 1 || i == 3) {
+                    double band = Math.sin((py + 16) * (i == 1 ? 0.72 : 0.48)
+                            + Math.sin(px * 0.35) * 1.7);
+                    colorIndex = band > 0.32 ? 2 : band < -0.38 ? 0 : 1;
+                } else if (i == 0) {
+                    colorIndex = (hash & 7) == 0 ? 2 : (hash & 3) == 0 ? 0 : 1;
+                } else if (i == 4 || i == 5) {
+                    colorIndex = (hash & 15) < 3 ? 0 : (hash & 15) > 12 ? 2 : 1;
+                } else {
+                    colorIndex = (hash & 7) == 0 ? 0 : (hash & 7) == 1 ? 2 : 1;
+                }
+                int color = shadeColor(palette[colorIndex], light);
+                c.fill(x + px, y + py, x + px + 1, y + py + 1, color);
+            }
+        }
+
+        // Surface landmarks make the planets distinguishable at telescope zoom.
+        if (i == 0) {
+            c.fill(x - 4, y - 14, x + 3, y - 12, 0xFFE9D2B0);
+            c.fill(x + 2, y + 3, x + 7, y + 6, 0xFF8F4038);
+        } else if (i == 1) {
+            c.fill(x + 4, y + 3, x + 10, y + 6, 0xFFB85F4D);
+            c.fill(x + 5, y + 4, x + 8, y + 5, 0xFFE5A078);
+        } else if (i == 3) {
+            c.fill(x - 8, y - 4, x + 7, y - 2, 0xFFFFEBC5);
+            c.fill(x - 3, y + 5, x + 8, y + 7, 0xFFD5B77C);
+        } else if (i == 4 || i == 5) {
+            c.fill(x - 8, y - 5, x - 5, y - 2, 0xFF65747D);
+            c.fill(x + 4, y + 3, x + 8, y + 6, 0xFF65747D);
+        }
+        if (i == 2) {
+            c.fill(x - 14, y - 1, x + 15, y + 2, 0xFFB8A47F);
+            c.fill(x - 10, y - 2, x + 11, y + 1, 0xFFE7D6A5);
+        }
+        c.fill(x - 8, y - 11, x - 4, y - 8, 0x66FFFFFF);
+    }
+
+    private static int pixelHash(int x, int y, int seed) {
+        int value = x * 374761393 + y * 668265263 + seed * 1442695041;
+        value = (value ^ (value >>> 13)) * 1274126177;
+        return value ^ (value >>> 16);
+    }
+
+    private static int shadeColor(int color, double factor) {
+        int a = color >>> 24;
+        int r = (int) (((color >>> 16) & 255) * factor);
+        int g = (int) (((color >>> 8) & 255) * factor);
+        int b = (int) ((color & 255) * factor);
+        return a << 24 | Math.min(255, r) << 16 | Math.min(255, g) << 8 | Math.min(255, b);
     }
 
     private static void drawDeepSkyObject(DrawContext c,int x,int y,int i){
