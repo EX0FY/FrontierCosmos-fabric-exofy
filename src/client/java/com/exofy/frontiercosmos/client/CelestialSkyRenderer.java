@@ -71,6 +71,11 @@ public final class CelestialSkyRenderer {
         float night = smoothstep(12000.0f, 13200.0f, dayTime)
                 * (1.0f - smoothstep(22800.0f, 24000.0f, dayTime));
         if (night <= 0.005f) return;
+        // Weather is a real observation constraint: storms wash out faint objects,
+        // while ordinary rain reduces contrast without hiding the entire sky.
+        float weatherVisibility = context.world().isThundering() ? 0.18f
+                : context.world().isRaining() ? 0.48f : 1.0f;
+        night *= weatherVisibility;
 
         float skyAngle = context.world().getSkyAngle(context.tickDelta()) * (float) (Math.PI * 2.0);
         Quaternionf cameraRotation = new Quaternionf(context.camera().getRotation());
@@ -80,7 +85,8 @@ public final class CelestialSkyRenderer {
         VertexConsumer quads = consumers.getBuffer(RenderLayer.getDebugQuads());
 
         for (int i = 0; i < BACKGROUND_AZIMUTH.length; i++) {
-            int alpha = (int) (night * BACKGROUND_BRIGHTNESS[i] * 220.0f);
+            float twinkle = 0.82f + 0.18f * (float) Math.sin(context.world().getTime() * 0.045 + i * 1.71);
+            int alpha = (int) (night * BACKGROUND_BRIGHTNESS[i] * twinkle * 220.0f);
             if (alpha < 12) continue;
             Vector3f direction = direction(BACKGROUND_AZIMUTH[i], BACKGROUND_ELEVATION[i], skyAngle);
             float size = BACKGROUND_BRIGHTNESS[i] > 0.88f ? 0.34f : 0.19f;
