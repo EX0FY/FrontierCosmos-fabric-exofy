@@ -11,7 +11,6 @@ import net.minecraft.util.math.BlockPos;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Map;
 import java.util.UUID;
 
 public final class ModNetworking {
