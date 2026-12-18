@@ -43,6 +43,18 @@ public final class TelescopeHud {
     private static final double[][] PLANET_POSITIONS = {
             {154.0,35.0},{212.0,48.0},{286.0,22.0},{42.0,-18.0},{330.0,8.0},{18.0,35.0}
     };
+    private static final String[] DEEP_SKY_IDS = {
+            "halley", "orion_nebula", "crab_nebula", "andromeda", "whirlpool", "wandering_star"
+    };
+    private static final String[] DEEP_SKY_NAMES = {
+            "Комета Галлея", "Туманность Ориона", "Крабовидная туманность",
+            "Галактика Андромеды", "Галактика Водоворот", "Блуждающая звезда"
+    };
+    private static final int[] DEEP_SKY_TIERS = {2, 3, 3, 3, 3, 3};
+    private static final double[][] DEEP_SKY_POSITIONS = {
+            {-34.0, 7.0}, {-17.0, 16.0}, {2.0, 4.0},
+            {23.0, 12.0}, {42.0, 25.0}, {8.0, 30.0}
+    };
     private static final int[][] CONSTELLATIONS = {
             {0,2,4,8}, {6,12,5,10}, {1,9,13,7}, {1,11,6},
             {3,10,14,5}, {3,9,2}, {12,7,5,0}, {14,8,6,2},
@@ -253,6 +265,24 @@ public final class TelescopeHud {
             }
         }
 
+        for (int i = 0; i < DEEP_SKY_IDS.length; i++) {
+            if (telescopeTier < DEEP_SKY_TIERS[i]) continue;
+            double[] point = project(baseYaw + DEEP_SKY_POSITIONS[i][0],
+                    baseElevation + DEEP_SKY_POSITIONS[i][1], viewYaw, viewElevation,
+                    horizontalFov, verticalFov);
+            if (point == null) continue;
+            int x = centerX + (int)(point[0] * width * 0.5);
+            int y = centerY - (int)(point[1] * height * 0.5);
+            drawDeepSkyObject(context, x, y, i);
+            double distance = Math.hypot(centerX - x, centerY - y);
+            if (distance < nearest) {
+                nearest = distance;
+                focusedObject = STAR_IDS.length + PLANET_IDS.length + i;
+                focusedX = x;
+                focusedY = y;
+            }
+        }
+
         if (scanTarget >= 0 && scanStartedAt >= 0L) {
             drawScanRing(context, focusedX, focusedY, scanProgress(client));
         }
@@ -312,6 +342,28 @@ public final class TelescopeHud {
         if (index == 2) {
             context.fill(x - 11, y - 1, x + 12, y + 2, 0x99D8C99D);
         }
+    }
+
+
+    private static void drawDeepSkyObject(DrawContext context, int x, int y, int index) {
+        if (index == 0) {
+            drawLine(context, x + 3, y + 2, x - 13, y - 9, 0x997FC9E8);
+            drawLine(context, x + 2, y + 2, x - 9, y - 4, 0xAAE5F4FF);
+            context.fill(x - 2, y - 2, x + 4, y + 4, 0xFFFFE6A3);
+            return;
+        }
+        if (index == 5) {
+            context.fill(x - 12, y - 1, x + 13, y + 2, 0x9958E3E8);
+            context.fill(x - 1, y - 12, x + 2, y + 13, 0x9958E3E8);
+            context.fill(x - 3, y - 3, x + 4, y + 4, 0xFFFFE6A3);
+            return;
+        }
+        int glow = index < 3 ? 0x335C9FE8 : 0x334D9BC4;
+        context.fill(x - 12, y - 7, x + 13, y + 8, glow);
+        context.fill(x - 8, y - 5, x + 9, y + 6, 0x554C82C5);
+        context.fill(x - 4, y - 3, x + 5, y + 4, 0xAA9CCBE8);
+        context.fill(x - 1, y - 1, x + 2, y + 2, 0xFFFFE6C0);
+        if (index >= 3) drawLine(context, x - 11, y + 3, x + 11, y - 3, 0x888BD8EA);
     }
 
     private static void drawConstellationLines(DrawContext context, int[] x, int[] y, boolean[] visible) {
@@ -464,11 +516,17 @@ public final class TelescopeHud {
     }
 
     private static String objectId(int index) {
-        return index < STAR_IDS.length ? STAR_IDS[index] : PLANET_IDS[index - STAR_IDS.length];
+        if (index < STAR_IDS.length) return STAR_IDS[index];
+        index -= STAR_IDS.length;
+        if (index < PLANET_IDS.length) return PLANET_IDS[index];
+        return DEEP_SKY_IDS[index - PLANET_IDS.length];
     }
 
     private static String objectName(int index) {
-        return index < STAR_IDS.length ? STAR_NAMES[index] : PLANET_NAMES[index - STAR_IDS.length];
+        if (index < STAR_IDS.length) return STAR_NAMES[index];
+        index -= STAR_IDS.length;
+        if (index < PLANET_NAMES.length) return PLANET_NAMES[index];
+        return DEEP_SKY_NAMES[index - PLANET_NAMES.length];
     }
 
     private static int getResearchProgress(int index) {
