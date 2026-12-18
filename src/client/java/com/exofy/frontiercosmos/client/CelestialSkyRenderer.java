@@ -80,7 +80,6 @@ public final class CelestialSkyRenderer {
                 : context.world().isRaining() ? 0.48f : 1.0f;
         night *= weatherVisibility;
 
-        float skyAngle = context.world().getSkyAngle(context.tickDelta()) * (float) (Math.PI * 2.0);
         Quaternionf cameraRotation = new Quaternionf(context.camera().getRotation());
         Vector3f right = new Vector3f(1.0f, 0.0f, 0.0f).rotate(cameraRotation);
         Vector3f up = new Vector3f(0.0f, 1.0f, 0.0f).rotate(cameraRotation);
@@ -91,7 +90,7 @@ public final class CelestialSkyRenderer {
             float twinkle = 0.82f + 0.18f * (float) Math.sin(context.world().getTime() * 0.045 + i * 1.71);
             int alpha = (int) (night * BACKGROUND_BRIGHTNESS[i] * twinkle * 220.0f);
             if (alpha < 12) continue;
-            Vector3f direction = direction(BACKGROUND_AZIMUTH[i], BACKGROUND_ELEVATION[i], skyAngle);
+            Vector3f direction = direction(BACKGROUND_AZIMUTH[i], BACKGROUND_ELEVATION[i]);
             float size = BACKGROUND_BRIGHTNESS[i] > 0.88f ? 0.34f : 0.19f;
             int color = withAlpha(0xFFEAF2FF, alpha);
             drawBillboard(quads, positionMatrix, direction.mul((float) SKY_RADIUS), right, up, size, color);
@@ -102,7 +101,7 @@ public final class CelestialSkyRenderer {
         }
 
         for (int i = 0; i < STAR_POSITIONS.length; i++) {
-            Vector3f direction = direction(STAR_POSITIONS[i][0], STAR_POSITIONS[i][1], skyAngle);
+            Vector3f direction = direction(STAR_POSITIONS[i][0], STAR_POSITIONS[i][1]);
             float size = i == 0 || i == 2 || i == 3 ? 0.95f : 0.55f;
             drawBillboard(quads, positionMatrix, direction.mul((float) SKY_RADIUS), right, up,
                     size * 2.1f, withAlpha(STAR_COLORS[i % STAR_COLORS.length], (int) (night * 70)));
@@ -111,7 +110,7 @@ public final class CelestialSkyRenderer {
         }
 
         for (int i = 0; i < PLANET_POSITIONS.length; i++) {
-            Vector3f direction = direction(PLANET_POSITIONS[i][0], PLANET_POSITIONS[i][1], skyAngle);
+            Vector3f direction = direction(PLANET_POSITIONS[i][0], PLANET_POSITIONS[i][1]);
             Vector3f center = direction.mul((float) SKY_RADIUS);
             float size = i == 1 || i == 2 ? 1.8f : 1.25f;
             drawBillboard(quads, positionMatrix, center, right, up, size * 2.6f,
@@ -125,7 +124,7 @@ public final class CelestialSkyRenderer {
         }
 
         for (int i = 0; i < DEEP_SKY_POSITIONS.length; i++) {
-            Vector3f direction = direction(DEEP_SKY_POSITIONS[i][0], DEEP_SKY_POSITIONS[i][1], skyAngle);
+            Vector3f direction = direction(DEEP_SKY_POSITIONS[i][0], DEEP_SKY_POSITIONS[i][1]);
             Vector3f center = direction.mul((float) SKY_RADIUS);
             float size = i == 0 ? 2.0f : i == 5 ? 1.2f : 3.2f;
             drawBillboard(quads, positionMatrix, center, right, up, size * 2.2f,
@@ -137,13 +136,15 @@ public final class CelestialSkyRenderer {
         }
     }
 
-    static Vector3f direction(double azimuthDegrees, double elevationDegrees, float skyAngle) {
+    static Vector3f direction(double azimuthDegrees, double elevationDegrees) {
         double azimuth = Math.toRadians(azimuthDegrees);
         double elevation = Math.toRadians(elevationDegrees);
         float x = (float) (Math.sin(azimuth) * Math.cos(elevation));
         float y = (float) Math.sin(elevation);
         float z = (float) (Math.cos(azimuth) * Math.cos(elevation));
-        return new Vector3f(x, y, z).rotateX(skyAngle).normalize();
+        // Catalog coordinates are fixed world-space sky directions. Rotating them
+        // through the celestial clock pushed them below the horizon at night.
+        return new Vector3f(x, y, z).normalize();
     }
 
     private static void drawBillboard(VertexConsumer consumer, Matrix4f matrix,
