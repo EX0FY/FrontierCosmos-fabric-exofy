@@ -1,3 +1,6 @@
 {
-  "parent": "frontiercosmos:block/research_telescope"
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "frontiercosmos:item/research_telescope"
+  }
 }
