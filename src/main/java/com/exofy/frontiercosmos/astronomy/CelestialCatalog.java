@@ -25,6 +25,23 @@ public final class CelestialCatalog {
         add("antares", "Antares", "star", 1, "A red supergiant in Scorpius.");
         add("pollux", "Pollux", "star", 1, "An orange giant in Gemini.");
         add("regulus", "Regulus", "star", 1, "The heart of Leo.");
+        add("bellatrix", "Bellatrix", "star", 1, "The western shoulder of Orion.");
+        add("saiph", "Saiph", "star", 1, "The southeastern foot of Orion.");
+        add("alnitak", "Alnitak", "star", 1, "The eastern star of Orion's Belt.");
+        add("alnilam", "Alnilam", "star", 1, "The middle star of Orion's Belt.");
+        add("mintaka", "Mintaka", "star", 1, "The western star of Orion's Belt.");
+        add("dubhe", "Dubhe", "star", 1, "A pointer star in the Big Dipper.");
+        add("merak", "Merak", "star", 1, "A pointer star in the Big Dipper.");
+        add("phecda", "Phecda", "star", 1, "A star forming the bowl of the Big Dipper.");
+        add("megrez", "Megrez", "star", 1, "The faint junction star of the Big Dipper.");
+        add("alioth", "Alioth", "star", 1, "The brightest star in Ursa Major.");
+        add("mizar", "Mizar", "star", 1, "A famous multiple star in Ursa Major.");
+        add("alkaid", "Alkaid", "star", 1, "The star at the tip of the Big Dipper's handle.");
+        add("schedar", "Schedar", "star", 1, "The brightest star in Cassiopeia.");
+        add("caph", "Caph", "star", 1, "A bright star at the western end of Cassiopeia.");
+        add("gamma_cassiopeiae", "Gamma Cassiopeiae", "star", 1, "The central star of Cassiopeia's W.");
+        add("ruchbah", "Ruchbah", "star", 1, "A star in the eastern half of Cassiopeia.");
+        add("segin", "Segin", "star", 1, "The eastern end star of Cassiopeia.");
 
         // 10 constellations
         add("orion", "Orion", "constellation", 1, "The Hunter, marked by three stars in a row.");
